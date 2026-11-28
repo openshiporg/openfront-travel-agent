@@ -23,6 +23,8 @@ export async function handleTravelPaymentWebhook(context:any, rawBody:string, he
  }
  try{
   const intent=verified.resource as any
+  // The Stripe account can serve other products. A payment this agency never started has no payment session here: it is recorded as not ours, not as a failure.
+  if(intent.id&&!(await db.paymentSession.findFirst({where:{data:{path:['paymentIntentId'],equals:intent.id}},select:{id:true}}))){await db.paymentWebhookEvent.update({where:{id:inbox.id},data:{status:'ignored',error:'',processedAt:new Date()}});return {success:true,status:'ignored'}}
   if(intent.status!=='succeeded'||!intent.metadata?.orderId)throw new Error('Invoice correlation missing')
   const {refundLatePayment}=await import('./travel')
   if(await refundLatePayment(context,null,intent.id,intent.metadata.orderId)){await db.paymentWebhookEvent.update({where:{id:inbox.id},data:{status:'processed',processedAt:new Date(),error:'Invoice withdrawn; payment refunded'}});return {success:true,status:'processed'}}

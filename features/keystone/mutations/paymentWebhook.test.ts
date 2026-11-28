@@ -26,3 +26,9 @@ test('signature layer: tampered body, wrong secret, missing header and stale tim
  const stale={'stripe-signature':stripe.webhooks.generateTestHeaderString({payload:raw,secret:process.env.STRIPE_WEBHOOK_SECRET!,timestamp:Math.floor(Date.now()/1000)-3600})}
  await assert.rejects(()=>handleTravelPaymentWebhook(context,raw,stale),/signature/)
 })
+
+test('a succeeded payment this agency never started is ignored, not failed, and settles nothing',async()=>{
+ const updates:any[]=[];const context={prisma:{paymentWebhookEvent:{upsert:async()=>({id:'inbox',status:'received'}),update:async({data}:any)=>{updates.push(data);return data}},paymentSession:{findFirst:async()=>null}}};
+ const raw=payload();const result=await handleTravelPaymentWebhook(context,raw,headers(raw));
+ assert.deepEqual(result,{success:true,status:'ignored'});assert.equal(updates.at(-1).status,'ignored');assert.equal(updates.at(-1).error,'')
+})
