@@ -65,9 +65,9 @@ export const Logo = ({ className, name }: LogoProps) => {
     <div className={cn(spaceGrotesk.className, className)}>
       <div className="flex min-w-0 items-center gap-2 text-zinc-700 dark:text-white">
         <LogoIcon className="size-5 mb-1" suffix="-full" />
-          <h1 className="mb-1 truncate font-bold tracking-tight text-lg">
+          <p className="mb-1 truncate font-bold tracking-tight text-lg">
           {name || 'Travel agency'}
-        </h1>
+        </p>
       </div>
     </div>
   );

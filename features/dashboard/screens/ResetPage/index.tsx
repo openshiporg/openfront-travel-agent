@@ -2,6 +2,7 @@
 import { Logo } from "../../components/Logo";
 import { ResetForm } from "./ResetForm";
 import Link from "next/link";
+import { getAgency } from "@/features/storefront/lib/agency";
 import { passwordResetEmailAvailable, RESET_EMAIL_UNAVAILABLE } from "../../lib/authFlow";
 
 type ResetPageProps = {
@@ -21,7 +22,7 @@ export async function ResetPage({ searchParams }: ResetPageProps) {
     <main className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
         <div className="flex items-center space-x-1.5">
-          <Logo aria-hidden="true" />
+          <Logo name={(await getAgency()).name || undefined} />
         </div>
         <h1 className="mt-6 text-lg font-semibold text-foreground dark:text-foreground">
           {mode === "reset" ? "Reset your password" : "Reset password"}
@@ -38,7 +39,7 @@ export async function ResetPage({ searchParams }: ResetPageProps) {
         <p className="mt-6 text-sm">
           <Link
             href="/dashboard/signin"
-            className="font-medium text-primary hover:text-primary/90 dark:text-primary hover:dark:text-primary/90"
+            className="inline-flex min-h-11 items-center font-medium text-primary hover:text-primary/90 dark:text-primary hover:dark:text-primary/90"
           >
             Back to sign in
           </Link>
