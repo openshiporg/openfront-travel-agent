@@ -34,6 +34,7 @@ export function RowList({ children }: { children: React.ReactNode }) {
   return <ul className="divide-y">{children}</ul>
 }
 export function Row({ href, children }: { href?: string; children: React.ReactNode }) {
-  const inner = <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">{children}</div>
+  // On a phone the details wrap onto more lines instead of being cut off with "…".
+  const inner = <div className="flex flex-col gap-1 py-3 max-sm:[&_.truncate]:whitespace-normal max-sm:[&_.truncate]:[overflow-wrap:anywhere] sm:flex-row sm:items-center sm:justify-between sm:gap-4">{children}</div>
   return <li>{href ? <a href={href} className="block hover:bg-muted/50">{inner}</a> : inner}</li>
 }

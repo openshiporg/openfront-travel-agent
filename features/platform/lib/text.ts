@@ -12,3 +12,10 @@ export function dateRange(start?: string | null, end?: string | null): string {
   if (end) return `Until ${fmtDay(end)}`
   return ''
 }
+
+const PAYMENT_KIND: Record<string, string> = { planning_fee: 'Planning fee', component_deposit: 'Deposit', component_final: 'Final payment', insurance: 'Insurance' }
+/** What a client payment is for, in the words on the client's invoice. */
+export function paymentKind(kind?: string | null): string {
+  const k = String(kind || '')
+  return PAYMENT_KIND[k] || k.replace(/_/g, ' ')
+}
