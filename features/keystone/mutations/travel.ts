@@ -16,6 +16,7 @@ import {commissionForecast,FORECAST_BOOKING} from '../lib/commission-forecast';
 import {toCsv,centsDecimal} from '../lib/csv';
 import {planningAmount,planningDate,componentTerms,syncPaymentSchedule} from '../lib/trip-planning';
 import {assertMove} from '../lib/stateMachines';
+import {mailInquiryReceived,mailProposal,mailInvoice,mailRefund} from '../lib/client-mail';
 import {matchScheduleRows,settleScheduleRows,releaseScheduleRows} from '../lib/trip-planning';
 import {assertInquiryMove,requiredText,assertClaimable,OPEN_COMMISSION,advisorOwed,assertPayout,componentEntry,tripCancelPlan} from '../lib/agency-workflow';
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -141,10 +142,12 @@ async function refundClientPaymentRun(context:any,input:any){
 }
 /** Record the provider's answer for a reserved refund; a succeeded refund moves the payment, invoice and client funds. */
 async function finishRefund(context:any,db:any,refund:any,pay:any,result:any,final:string,reason:string,componentId:string|null){
- return db.$transaction(async(tx:any)=>{
+ let posted=false;
+ const done=await db.$transaction(async(tx:any)=>{
   await trip(tx,pay.order.tripId);
   const moved=await tx.refund.updateMany({where:{id:refund.id,status:{in:['processing','unknown']}},data:{status:final,providerRefundId:result?.refundId||null,providerData:result?.data?JSON.parse(JSON.stringify({id:result.refundId,status:result.status,amount:result.amount})):undefined,processedAt:final==='succeeded'?new Date():null}});
   if(moved.count!==1||final!=='succeeded')return {refundId:refund.id,status:final,amountCents:refund.amount};
+  posted=true;
   const p=await tx.payment.update({where:{id:pay.id},data:{refundedAmount:{increment:refund.amount}}});
   await tx.payment.update({where:{id:pay.id},data:{status:p.refundedAmount>=p.amount?'refunded':'partially_refunded'}});
   // A fully refunded invoice is refunded, not paid: no payment on it keeps money the client has not been given back.
@@ -155,6 +158,8 @@ async function finishRefund(context:any,db:any,refund:any,pay:any,result:any,fin
   await audit(tx,context,'refund','Payment',pay.id,{refundedAmount:pay.refundedAmount},{refundedAmount:p.refundedAmount,refundId:refund.id,fundsEntryId:entry.id,reason});
   return {refundId:refund.id,status:'succeeded',amountCents:refund.amount};
  },{timeout:20000});
+ if(posted)void mailRefund(context.prisma,refund.id);
+ return done;
 }
 /** A refund left processing or unknown (Stripe errored or said pending): look it up at Stripe by its key and record the answer. Never sends a new refund. */
 export async function checkClientRefund(context:any,input:any){
@@ -298,12 +303,15 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
  await createProposalOptions(tx,p.id,input.options,input.currencyCode||'USD');await tx.proposal.update({where:{id:p.id},data:{introNote:String(input.introNote||'').trim(),depositBps:depositBpsOf(input.depositBps)}});
  await audit(tx,context,'edit_draft','Proposal',p.id,before,{introNote:input.introNote||'',depositBps:depositBpsOf(input.depositBps),options:input.options});return {id:p.id,version:p.version};
  }),
- sendProposal:(context,input)=>command(context,'sendProposal',input,'canManageTrips',async tx=>{
+ sendProposal:async(context,input)=>{const sent=await command(context,'sendProposal',input,'canManageTrips',async tx=>{
  const p=await tx.proposal.findUnique({where:{id:input.proposalId}});if(!p||p.status!=='draft')throw new Error('Only draft proposals may be sent');const t=await trip(tx,p.tripId);if(!['planning','proposal_sent'].includes(t.status))throw new Error('This trip already accepted a proposal; a new one would double-book it');
  const token=randomBytes(32).toString('base64url');await tx.proposal.updateMany({where:{tripId:p.tripId,status:{in:['sent','viewed']}},data:{status:'superseded'}});
  await tx.proposal.update({where:{id:p.id},data:{status:'sent',sentAt:new Date(),publicToken:hash(token)}});if(t.status==='planning')await transition(tx,context,t,'proposal_sent');
  await audit(tx,context,'send','Proposal',p.id,{status:p.status},{status:'sent'});return {id:p.id,token};
- }),
+ });
+ // The client gets the proposal link by email; the advisor also sees it on screen.
+ const emailedTo=sent?.token?await mailProposal(context.prisma,sent.id,sent.token):null;return emailedTo?{...sent,emailedTo}:sent;
+ },
  recordInsuranceOffer:(context,input)=>command(context,'recordInsuranceOffer',input,'canManageTrips',async tx=>{
  const t=await partyTrip(tx,context,input.tripId);const decision=parseDecision(input.decision);
  const waiverNote=decision==='declined'?parseWaiverNote(input.waiverNote):'';
@@ -428,12 +436,14 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
  generatePaymentSchedule:(context,input)=>command(context,'generatePaymentSchedule',input,'canManagePayments',async tx=>{
  const t=await trip(tx,input.tripId);const result=await syncPaymentSchedule(tx,t);await audit(tx,context,'schedule','Trip',t.id,null,result);return result;
  }),
- issueClientInvoice:(context,input)=>command(context,'issueClientInvoice',input,'canManagePayments',async tx=>{
+ issueClientInvoice:async(context,input)=>{const issued=await command(context,'issueClientInvoice',input,'canManagePayments',async tx=>{
  const t=await trip(tx,input.tripId);let partyId:string|null=null;
  if(t.status==='cancelled')throw new Error('Trip is cancelled; invoices cannot be issued');
  if(input.partyId){const party=await tx.tripParty.findUnique({where:{id:String(input.partyId)}});if(!party||party.tripId!==t.id)throw new Error('Party not found in this trip');partyId=party.id;}
  const {invoice,token}=await createInvoice(tx,context,t,input.lines,input.dueAt,undefined,partyId);return {id:invoice.id,number:invoice.number,token,partyId};
- }),
+ });
+ const emailedTo=issued?.token?await mailInvoice(context.prisma,issued.id,issued.token):null;return emailedTo?{...issued,emailedTo}:issued;
+ },
  /** Withdraw an invoice nobody has paid on (wrong amount, trip changed). Money already collected is refunded, never voided. */
  voidClientInvoice:(context,input)=>command(context,'voidClientInvoice',input,'canManagePayments',async tx=>{
  const found=await tx.clientInvoice.findUnique({where:{id:String(input.invoiceId||'')}});if(!found)throw new Error('Invoice not found');await trip(tx,found.tripId);const inv=await tx.clientInvoice.findUnique({where:{id:found.id}});
@@ -549,7 +559,7 @@ function travelWindow(input:any){
 export async function submitInquiry(_root:any,{input}:any,context:any){
  if(!input.name?.trim()||!/^\S+@\S+\.\S+$/.test(input.email||''))throw new GraphQLError('Name and valid email required');
  const tripType=input.tripType||'family';if(!['honeymoon','family','group','corporate','cruise','adventure'].includes(tripType))throw new GraphQLError('Choose a trip type from the list');
- const row=await guardKeystonePrismaResults(context.prisma as any).inquiry.create({data:{name:input.name.slice(0,200),email:input.email.slice(0,254),phone:input.phone?.slice(0,80)||'',destinations:input.destinations?.slice(0,2000)||'',tripType,partySize:input.partySize||1,budgetCents:integerMoney(input.budgetCents||0),...travelWindow(input),status:'new',source:'website',currencyCode:'USD'}});return {id:row.id};
+ const row=await guardKeystonePrismaResults(context.prisma as any).inquiry.create({data:{name:input.name.slice(0,200),email:input.email.slice(0,254),phone:input.phone?.slice(0,80)||'',destinations:input.destinations?.slice(0,2000)||'',tripType,partySize:input.partySize||1,budgetCents:integerMoney(input.budgetCents||0),...travelWindow(input),status:'new',source:'website',currencyCode:'USD'}});void mailInquiryReceived(context.prisma,row);return {id:row.id};
 }
 async function proposalForToken(context:any,token:string){if(!token||token.length<32)throw refuse('Proposal not found');const p=await context.prisma.proposal.findFirst({where:{publicToken:hash(token)},include:{options:{include:{items:{orderBy:{sort:'asc'}}}},trip:{select:{id:true,title:true,status:true,currencyCode:true}}}});if(!p||!['sent','viewed','accepted'].includes(p.status))throw refuse('Proposal not found');return p;}
 export async function viewProposal(_root:any,{token}:any,context:any){const p=await proposalForToken(context,token);if(p.status==='sent')await guardKeystonePrismaResults(context.prisma as any).$transaction(async(tx:any)=>{const r=await tx.proposal.updateMany({where:{id:p.id,status:'sent'},data:{status:'viewed'}});if(r.count)await audit(tx,context,'view','Proposal',p.id,{status:'sent'},{status:'viewed'});});let deposit=null;if(p.status==='accepted'&&p.depositBps>0){const inv=await context.prisma.clientInvoice.findFirst({where:{publicToken:hash(depositToken(token))},select:{number:true,status:true}});if(inv&&inv.status!=='void')deposit={invoiceToken:depositToken(token),number:inv.number,paid:['paid','refunded'].includes(inv.status),refunded:inv.status==='refunded'};}
@@ -561,15 +571,18 @@ async function acceptedResult(tx:any,p:any,token:string){
 }
 export async function acceptProposal(_root:any,{token,optionId,name,idempotencyKey}:any,context:any){
  const proof=await proposalForToken(context,token);if(!name?.trim()||!idempotencyKey)throw refuse('Name and idempotency key required');
- return guardKeystonePrismaResults(context.prisma as any).$transaction(async(tx:any)=>{await trip(tx,proof.tripId);const p=await tx.proposal.findUnique({where:{id:proof.id},include:{options:{include:{items:true}}}});if(p.status==='accepted')return acceptedResult(tx,p,token);if(!['sent','viewed'].includes(p.status))throw refuse('Proposal no longer available');const option=p.options.find((o:any)=>o.id===optionId);if(!option)throw refuse('Option not found');
+ let depositInvoiceId='';
+ const accepted=await guardKeystonePrismaResults(context.prisma as any).$transaction(async(tx:any)=>{await trip(tx,proof.tripId);const p=await tx.proposal.findUnique({where:{id:proof.id},include:{options:{include:{items:true}}}});if(p.status==='accepted')return acceptedResult(tx,p,token);if(!['sent','viewed'].includes(p.status))throw refuse('Proposal no longer available');const option=p.options.find((o:any)=>o.id===optionId);if(!option)throw refuse('Option not found');
  const snapshot={proposalId:p.id,version:p.version,optionId,name:name.trim(),acceptedAt:new Date().toISOString(),items:option.items.map((i:any)=>({title:i.title,details:i.details,kind:i.kind,sellCents:i.sellCents,quantity:1,feesCents:0,taxCents:0,currencyCode:i.currencyCode,supplierId:i.supplierId,estimatedCommissionBps:i.estimatedCommissionBps}))};
  await tx.proposal.update({where:{id:p.id},data:{status:'accepted',acceptedByName:name.trim(),acceptedAt:new Date(),acceptedSnapshot:snapshot,acceptedSnapshotHash:hash(JSON.stringify(snapshot))}});
  for(const i of option.items)await tx.tripComponent.create({data:{tripId:p.tripId,supplierId:i.supplierId,title:i.title,kind:i.kind,sellCents:i.sellCents,currencyCode:i.currencyCode,commissionBps:i.estimatedCommissionBps,commissionCents:commissionCents(i.sellCents,i.estimatedCommissionBps),bookingStatus:'quoted',paymentModel:'client_pays_supplier',commissionStatus:'expected',purchaseSnapshot:snapshot.items.find((x:any)=>x.title===i.title)}});
  const t=await tx.trip.findUnique({where:{id:p.tripId}});if(t.status==='proposal_sent')await transition(tx,context,t,'accepted');if(t.inquiryId){const q=await tx.inquiry.findUnique({where:{id:t.inquiryId}});if(q&&!['won','lost'].includes(q.status)){await tx.inquiry.update({where:{id:q.id},data:{status:'won',lostReason:''}});await audit(tx,context,'move','Inquiry',q.id,{status:q.status},{status:'won',tripId:t.id});}}await audit(tx,context,'accept','Proposal',p.id,{status:p.status},{status:'accepted',snapshotHash:hash(JSON.stringify(snapshot)),depositBps:p.depositBps||0});
  const depositCents=depositCentsFor(option.items,p.depositBps||0);
- if(depositCents>0){const fresh=await tx.trip.findUnique({where:{id:p.tripId}});await createInvoice(tx,context,fresh,[{description:`Deposit · ${option.title} (${(p.depositBps/100).toString()}%)`,amountCents:depositCents,kind:'component_deposit'}],new Date(),depositToken(token));}
+ if(depositCents>0){const fresh=await tx.trip.findUnique({where:{id:p.tripId}});depositInvoiceId=(await createInvoice(tx,context,fresh,[{description:`Deposit · ${option.title} (${(p.depositBps/100).toString()}%)`,amountCents:depositCents,kind:'component_deposit'}],new Date(),depositToken(token))).invoice.id;}
  return acceptedResult(tx,p,token);
  },{timeout:20000});
+ if(depositInvoiceId)void mailInvoice(context.prisma,depositInvoiceId,depositToken(token));
+ return accepted;
 }
 export async function viewItinerary(_root:any,{token}:any,context:any){if(!token||token.length<32)throw refuse('Itinerary not found');const t=await context.prisma.trip.findFirst({where:{itineraryToken:hash(token)},select:{tripNumber:true,title:true,startDate:true,endDate:true,days:{orderBy:{date:'asc'},select:{date:true,title:true,items:{orderBy:{sort:'asc'},select:{title:true,time:true,location:true,notes:true}}}}}});if(!t)throw refuse('Itinerary not found');return t;}
 const stripeProvider={id:'stripe-test',code:'pp_stripe',createPaymentFunction:'stripe',getPaymentStatusFunction:'stripe',capturePaymentFunction:'stripe',refundPaymentFunction:'stripe',generatePaymentLinkFunction:'stripe',handleWebhookFunction:'stripe',credentials:{}};

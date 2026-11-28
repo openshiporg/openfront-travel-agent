@@ -2,11 +2,13 @@ import {guardKeystonePrismaResults} from './prisma-result'
 import {assertMove} from './stateMachines'
 import {settleScheduleRows} from './trip-planning'
 import {lockTransactionKey} from '../mutations/travel'
+import {mailPaymentReceipt} from './client-mail'
 
 /** Verified provider observation only. Caller must authenticate provider or fetch provider status. */
 export async function settleInvoicePayment(context:any, observation:{paymentIntentId:string;amount:number;currencyCode:string;invoiceId?:string}) {
  const db=guardKeystonePrismaResults(context.prisma as any)
- return db.$transaction(async(tx:any)=>{
+ let fresh=''
+ const settled=await db.$transaction(async(tx:any)=>{
   const session=await tx.paymentSession.findFirst({where:{data:{path:['paymentIntentId'],equals:observation.paymentIntentId}}})
   if(!session)throw new Error('Payment session not found; retry webhook')
   const inv=await tx.clientInvoice.findFirst({where:{paymentCollectionId:session.paymentCollectionId}})
@@ -27,6 +29,10 @@ export async function settleInvoicePayment(context:any, observation:{paymentInte
   await tx.paymentSession.update({where:{id:session.id},data:{isSelected:false}})
   await tx.clientFundsEntry.create({data:{tripId:current.tripId,entryType:'receipt',amountCents:session.amount,currencyCode:current.currencyCode,reference:payment.id,occurredAt:new Date(),entryKey:`receipt:${payment.id}`}})
   await tx.auditEvent.create({data:{actorId:context.session?.itemId||null,action:'receive',targetList:'Payment',targetId:payment.id,after:{amountCents:session.amount,providerPaymentId:observation.paymentIntentId}}})
+  fresh=payment.id
   return {status:'succeeded',invoiceStatus,paymentId:payment.id,number:current.number}
  },{timeout:20000})
+ // One receipt per payment: only the call that recorded it sends the email.
+ if(fresh)void mailPaymentReceipt(context.prisma,fresh)
+ return settled
 }
