@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Openfront Travel Agent",
-  description: "Next, Keystone, and Tailwind Starter Template",
+  title: "Travel agency",
+  description: "Trip planning, proposals, invoices and itineraries.",
 };
 
 export default function RootLayout({

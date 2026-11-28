@@ -14,7 +14,7 @@ export function DestinationCard({ d }: { d: Destination }) {
   return (
     <Link href={`/destinations/${d.slug}`} className="group block">
       <DestinationPhoto d={d} className="aspect-[4/3] w-full rounded-xl" />
-      <span className="mt-3 block text-base font-semibold text-slate-900 group-hover:underline">{d.name}</span>
+      <span className="mt-2 block text-base font-semibold sm:mt-3 text-slate-900 group-hover:underline">{d.name}</span>
       <span className="block text-sm text-slate-600">{placeLine(d)}</span>
     </Link>
   )

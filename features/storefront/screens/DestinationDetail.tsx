@@ -1,12 +1,20 @@
+import { cache } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { publicRequest } from '../lib/graphql'
 import { placeLine } from '../lib/format'
 import { DestinationCard, DestinationPhoto, type Destination } from '../components/DestinationCard'
 
+const getDestination = cache(async (slug: string) => (await publicRequest<{ publicDestination: Destination | null }>(`query($slug: String!) { publicDestination(slug: $slug) }`, { slug })).publicDestination)
+
+export async function destinationMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const d = await getDestination((await params).slug).catch(() => null)
+  return d ? { title: d.name, description: `Plan a trip to ${d.name} with an advisor: options with prices, built around your dates, party and budget.` } : { title: 'Page not found' }
+}
+
 export async function DestinationDetail({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const { publicDestination: d } = await publicRequest<{ publicDestination: Destination | null }>(`query($slug: String!) { publicDestination(slug: $slug) }`, { slug })
+  const d = await getDestination(slug)
   if (!d) notFound()
   const { publicDestinations: all } = await publicRequest<{ publicDestinations: Destination[] }>(`{ publicDestinations }`)
   const others = all.filter((o) => o.slug !== d.slug)
@@ -26,7 +34,7 @@ export async function DestinationDetail({ params }: { params: Promise<{ slug: st
       {others.length ? (
         <section aria-labelledby="more" className="space-y-6">
           <h2 id="more" className="text-2xl font-bold tracking-tight">Other destinations</h2>
-          <ul className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">{others.map((o) => <li key={o.slug}><DestinationCard d={o} /></li>)}</ul>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3">{others.map((o) => <li key={o.slug}><DestinationCard d={o} /></li>)}</ul>
         </section>
       ) : null}
     </div>
