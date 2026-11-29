@@ -20,6 +20,7 @@ import {mailInquiryReceived,mailProposal,mailInvoice,mailRefund} from '../lib/cl
 import {matchScheduleRows,settleScheduleRows,releaseScheduleRows} from '../lib/trip-planning';
 import {assertInquiryMove,requiredText,assertClaimable,OPEN_COMMISSION,advisorOwed,assertPayout,componentEntry,tripCancelPlan} from '../lib/agency-workflow';
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
+const SUPPLIER_KINDS=['hotel','cruise_line','tour_operator','dmc','airline','consolidator','insurer','transfer'];
 const code=(prefix:string)=>`${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`;
 export async function lockTransactionKey(tx:any,key:string){await tx.$queryRaw`SELECT true AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${key},0))) AS acquired`;}
 function authorize(context:any,permission:Permission){if(!permissions[permission]({session:context.session}))throw new Error('Not authorized');}
@@ -259,7 +260,9 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
  createTripFromInquiry:(context,input)=>command(context,'createTripFromInquiry',input,'canManageTrips',async tx=>{
  await lockTransactionKey(tx,`inquiry:${String(input.inquiryId||'')}`);const inquiry=await tx.inquiry.findUnique({where:{id:String(input.inquiryId||'')}});if(!inquiry)throw new Error('Inquiry not found');if(['won','lost'].includes(inquiry.status))throw new Error(`Inquiry is ${inquiry.status}; reopen it first`);
  let clientId=inquiry.clientId;if(!clientId)clientId=(await tx.client.create({data:{name:inquiry.name,email:inquiry.email,phone:inquiry.phone}})).id;
- const row=await tx.trip.create({data:{tripNumber:code('TR'),title:input.title||inquiry.destinations,clientId,inquiryId:inquiry.id,advisorId:inquiry.assignedAdvisorId||context.session.itemId,startDate:inquiry.travelWindowStart,endDate:inquiry.travelWindowEnd,status:'planning',currencyCode:'USD'}});
+ // Link the destinations the client named, so the trip shows where it is going.
+ const named=String(inquiry.destinations||'').toLowerCase();const places=named?(await tx.destination.findMany({select:{id:true,name:true}})).filter((d:any)=>d.name&&named.includes(String(d.name).toLowerCase())):[];
+ const row=await tx.trip.create({data:{...(places.length?{destinations:{connect:places.map((d:any)=>({id:d.id}))}}:{}),tripNumber:code('TR'),title:input.title||inquiry.destinations,clientId,inquiryId:inquiry.id,advisorId:inquiry.assignedAdvisorId||context.session.itemId,startDate:inquiry.travelWindowStart,endDate:inquiry.travelWindowEnd,status:'planning',currencyCode:'USD'}});
  await tx.inquiry.update({where:{id:inquiry.id},data:{clientId,...(['new','qualifying'].includes(inquiry.status)?{status:'proposal'}:{})}});await audit(tx,context,'create','Trip',row.id,null,row);return row;
  }),
  /** Lead pipeline: qualify, lose (with a reason) or reopen an inquiry. Won is set by the accepted proposal on its trip. */
@@ -517,6 +520,41 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
  const entries=await tx.advisorCommissionLedger.findMany({where:{advisorId,currencyCode},select:{amountCents:true}});const owed=advisorOwed(entries);const amount=assertPayout(input.amountCents,owed);
  const row=await tx.advisorCommissionLedger.create({data:{advisorId,entryType:'payout',amountCents:-amount,currencyCode,reference,reason:'Commission payout',occurredAt:new Date()}});
  await audit(tx,context,'pay_advisor','AdvisorCommissionLedger',row.id,{owedCents:owed},{paidCents:amount,owedCents:owed-amount,reference,advisorId});return {id:row.id,paidCents:amount,owedCents:owed-amount};
+ }),
+ /** Add a client household by hand, or correct one. The email is the one Find my booking checks, so it must be a real address. */
+ saveClient:(context,input)=>command(context,'saveClient',input,'canManageClients',async tx=>{
+  const name=requiredText(input.name,'Name',2,120);const email=String(input.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>200)throw new Error('Enter a valid email address');
+  const opt=(v:any,label:string,max:number)=>{const t=String(v??'').replace(/\s+/g,' ').trim();if(t.length>max)throw new Error(`${label} must be ${max} characters or fewer`);return t;};
+  const data={name,email,phone:opt(input.phone,'Phone',40),address:opt(input.address,'Address',300),source:opt(input.source,'Source',80),preferences:opt(input.preferences,'Notes',500)};
+  if(input.clientId){const c=await tx.client.findUnique({where:{id:String(input.clientId)}});if(!c)throw new Error('Client not found');
+   const row=await tx.client.update({where:{id:c.id},data});await audit(tx,context,'edit','Client',c.id,{name:c.name,email:c.email,phone:c.phone},{name,email,phone:data.phone});return {id:row.id};}
+  const row=await tx.client.create({data});await audit(tx,context,'create','Client',row.id,null,{name,email});return {id:row.id};
+ }),
+ /** Add a supplier by hand, or correct its commission terms and booking contact. */
+ saveSupplier:(context,input)=>command(context,'saveSupplier',input,'canManageSuppliers',async tx=>{
+  const name=requiredText(input.name,'Name',2,120);const kind=String(input.kind||'');if(!SUPPLIER_KINDS.includes(kind))throw new Error('Choose what kind of supplier this is');
+  const pct=String(input.commissionPercent??'').trim();if(!/^\d{1,3}(\.\d{1,2})?$/.test(pct)||Number(pct)>100)throw new Error('Commission: enter a percent from 0 to 100 with at most two decimals');
+  const days=String(input.paymentTermsDays??'').trim()||'30';if(!/^\d{1,3}$/.test(days)||Number(days)>365)throw new Error('Commission is paid within: enter whole days from 0 to 365');
+  const opt=(v:any,label:string,max:number)=>{const t=String(v??'').replace(/\s+/g,' ').trim();if(t.length>max)throw new Error(`${label} must be ${max} characters or fewer`);return t;};
+  const url=opt(input.bookingPortalUrl,'Booking site',300);if(url&&!/^https?:\/\/\S+\.\S+$/i.test(url))throw new Error('Booking site must start with http:// or https://');
+  const contactEmail=String(input.contactEmail||'').trim().toLowerCase();if(contactEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))throw new Error('Enter a valid contact email');
+  const contactName=opt(input.contactName,'Contact name',120);
+  const data={name,kind,defaultCommissionBps:Math.round(Number(pct)*100),commissionPaymentTermsDays:Number(days),bookingPortalUrl:url,iataCliaNotes:opt(input.notes,'Notes',300)};
+  let id:string;
+  if(input.supplierId){const sp=await tx.supplier.findUnique({where:{id:String(input.supplierId)}});if(!sp)throw new Error('Supplier not found');
+   await tx.supplier.update({where:{id:sp.id},data});id=sp.id;await audit(tx,context,'edit','Supplier',id,{name:sp.name,kind:sp.kind,defaultCommissionBps:sp.defaultCommissionBps,commissionPaymentTermsDays:sp.commissionPaymentTermsDays},data);
+  }else{id=(await tx.supplier.create({data})).id;await audit(tx,context,'create','Supplier',id,null,data);}
+  if(contactEmail||contactName){const first=await tx.supplierContact.findFirst({where:{supplierId:id},orderBy:{createdAt:'asc'}});
+   if(first)await tx.supplierContact.update({where:{id:first.id},data:{name:contactName||first.name,email:contactEmail||first.email}});
+   else await tx.supplierContact.create({data:{supplierId:id,name:contactName,email:contactEmail}});}
+  return {id};
+ }),
+ /** A follow-up the advisor writes themselves, on a trip or on its own. */
+ addTask:(context,input)=>command(context,'addTask',input,'canManageTasks',async tx=>{
+  const title=requiredText(input.title,'What needs doing',3,200);const due=new Date(`${String(input.dueAt||'')}T17:00:00.000Z`);if(!/^\d{4}-\d{2}-\d{2}$/.test(String(input.dueAt||''))||Number.isNaN(due.getTime()))throw new Error('Choose a due date');
+  let tripId:string|null=null;if(input.tripId){const t=await trip(tx,String(input.tripId));if(['completed','cancelled'].includes(t.status))throw new Error('Trip is closed');tripId=t.id;}
+  const row=await tx.task.create({data:{taskKey:`manual:${randomBytes(12).toString('hex')}`,title,dueAt:due,type:'follow_up',status:'open',assigneeId:context.session.itemId,...(tripId?{tripId}:{})}});
+  await audit(tx,context,'create','Task',row.id,null,{title,dueAt:due,tripId});return {id:row.id};
  }),
  writeOffCommission:(context,input)=>command(context,'writeOffCommission',input,'canManageCommissions',async tx=>{
  if(!String(input.reason||'').trim())throw new Error('Reason required');
