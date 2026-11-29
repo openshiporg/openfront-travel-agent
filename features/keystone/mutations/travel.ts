@@ -274,6 +274,11 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
   const data={name,email,phone:short(input.phone,'Phone',40),destinations:short(input.destinations,'Destinations',300)};
   await tx.inquiry.update({where:{id},data});await audit(tx,context,'edit','Inquiry',id,{name:q.name,email:q.email,phone:q.phone,destinations:q.destinations},data);return {id};
  }),
+ /** Reword the note on a cancelled trip (a typo, or the client gave the real reason later). The cancellation itself does not change. */
+ correctCancelReason:(context,input)=>command(context,'correctCancelReason',input,'canManageTrips',async tx=>{
+  const t=await trip(tx,String(input.tripId||''));if(t.status!=='cancelled')throw new Error('Only a cancelled trip has a cancellation reason');const reason=requiredText(input.reason,'Reason',3,300);
+  if(reason!==t.cancelReason){await tx.trip.update({where:{id:t.id},data:{cancelReason:reason}});await audit(tx,context,'correct_cancel_reason','Trip',t.id,{cancelReason:t.cancelReason},{cancelReason:reason});}return {id:t.id};
+ }),
  /** The trip title is a label for staff and the client; it can be corrected at any time. */
  renameTrip:(context,input)=>command(context,'renameTrip',input,'canManageTrips',async tx=>{
   const t=await trip(tx,String(input.tripId||''));const title=requiredText(input.title,'Trip name',3,120);
