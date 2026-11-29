@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
 import { constraintRefusal } from '../lib/constraint-errors';
-import {randomBytes,createHash,createHmac} from 'node:crypto';
+import {randomBytes,createHash,createHmac,timingSafeEqual} from 'node:crypto';
 import {parseDecision,parseWaiverNote} from '../lib/insurance-offer';
 import {guardKeystonePrismaResults} from '../lib/prisma-result';
 import {permissions, type Permission} from '../access';
@@ -586,9 +586,13 @@ export async function acceptProposal(_root:any,{token,optionId,name,idempotencyK
 }
 export async function viewItinerary(_root:any,{token}:any,context:any){if(!token||token.length<32)throw refuse('Itinerary not found');const t=await context.prisma.trip.findFirst({where:{itineraryToken:hash(token)},select:{tripNumber:true,title:true,startDate:true,endDate:true,days:{orderBy:{date:'asc'},select:{date:true,title:true,items:{orderBy:{sort:'asc'},select:{title:true,time:true,location:true,notes:true}}}}}});if(!t)throw refuse('Itinerary not found');return t;}
 const stripeProvider={id:'stripe-test',code:'pp_stripe',createPaymentFunction:'stripe',getPaymentStatusFunction:'stripe',capturePaymentFunction:'stripe',refundPaymentFunction:'stripe',generatePaymentLinkFunction:'stripe',handleWebhookFunction:'stripe',credentials:{}};
-/** Trip share token (itinerary link) or a sent/viewed/accepted proposal token; the same secret opens the client portal. */
+/** Signed trip link "t.<tripId>.<signature>": handed to a client who proved who they are (email + booking code, or their own invoice link). Nothing is stored, so it is the same link every time. */
+function signedTripToken(tripId:string){const secret=process.env.SESSION_SECRET;if(!secret)return null;return `t.${tripId}.${createHmac('sha256',secret).update(`trip-portal:${tripId}`).digest('base64url')}`;}
+function tripIdFromSignedToken(token:string){const m=/^t\.([a-z0-9]{20,40})\.([A-Za-z0-9_-]{43})$/.exec(token);if(!m)return null;const good=signedTripToken(m[1]);if(!good)return null;const a=Buffer.from(good),b=Buffer.from(token);return a.length===b.length&&timingSafeEqual(a,b)?m[1]:null;}
+/** Trip share token (itinerary link), a sent/viewed/accepted proposal token, or a signed trip link; each opens the client portal. */
 async function tripByPortalToken(db:any,token:string){
  if(!token||token.length<32)return null;
+ const signed=tripIdFromSignedToken(token);if(signed){const t=await db.trip.findUnique({where:{id:signed},select:{id:true}});return t||null;}
  // A party token opens one paying party of a group trip and nothing else.
  const party=await db.tripParty.findFirst({where:{portalToken:hash(token)},select:{id:true,tripId:true,name:true}});if(party?.tripId)return {id:party.tripId,partyId:party.id,partyName:party.name};
  const t=await db.trip.findFirst({where:{itineraryToken:hash(token)},select:{id:true}});if(t)return t;
@@ -657,10 +661,10 @@ export async function publicDestinations(_root:any,_args:any,context:any){return
 export async function publicDestination(_root:any,{slug}:any,context:any){if(!/^[a-z0-9-]{1,80}$/.test(slug||''))return null;return (await destinationsWithPhoto(context,{slug}))[0]||null;}
 /** What the agency publishes about itself: its name and how to reach it. */
 export async function publicAgency(_root:any,_args:any,context:any){const a=await context.prisma.agencySettings.findFirst({select:{name:true,address:true,email:true,phone:true}});return {name:a?.name||'',address:a?.address||'',email:a?.email||'',phone:a?.phone||''};}
-const INVOICE_VIEW={number:true,status:true,totalCents:true,collectedCents:true,currencyCode:true,dueAt:true,trip:{select:{title:true,tripNumber:true,status:true}},lines:{select:{description:true,amountCents:true,kind:true}},payments:{select:{refundedAmount:true}}};
+const INVOICE_VIEW={number:true,status:true,tripId:true,partyId:true,totalCents:true,collectedCents:true,currencyCode:true,dueAt:true,trip:{select:{title:true,tripNumber:true,status:true}},lines:{select:{description:true,amountCents:true,kind:true}},payments:{select:{refundedAmount:true}}};
 export async function viewInvoice(_root:any,{token}:any,context:any){
  if(!token||token.length<32)throw refuse('Invoice not found');
- const i=await findInvoiceByToken(guardKeystonePrismaResults(context.prisma as any),token,{select:INVOICE_VIEW});if(!i||i.status==='draft')throw refuse('Invoice not found');const {payments,...rest}=i as any;return {...rest,refundedCents:(payments||[]).reduce((n:number,x:any)=>n+(x.refundedAmount||0),0)};
+ const i=await findInvoiceByToken(guardKeystonePrismaResults(context.prisma as any),token,{select:INVOICE_VIEW});if(!i||i.status==='draft')throw refuse('Invoice not found');const {payments,tripId,partyId,...rest}=i as any;return {...rest,tripToken:partyId?null:signedTripToken(tripId),refundedCents:(payments||[]).reduce((n:number,x:any)=>n+(x.refundedAmount||0),0)};
 }
 /** Read-only client portal. No traveler, document, supplier or commission data; only what the client already sees on their proposal, itinerary and invoices. */
 export async function viewTripPortal(_root:any,{token}:any,context:any){
@@ -678,11 +682,11 @@ export async function viewTripPortal(_root:any,{token}:any,context:any){
  return {...((ref as any).partyId?{partyName:(ref as any).partyName,rooms:t.rooms.map((r:any)=>({label:r.label,roomType:r.roomType,guests:r.guests.length}))}:{}),tripNumber:t.tripNumber,title:t.title,status:t.status,startDate:t.startDate,endDate:t.endDate,currencyCode:t.currencyCode,days:t.days,balanceCents,nextDueAt:dates.length?new Date(Math.min(...dates)).toISOString():null,
   invoices:t.invoices.map((i:any)=>({number:i.number,status:i.status,totalCents:i.totalCents,collectedCents:i.collectedCents,refundedCents:(i.payments||[]).reduce((n:number,x:any)=>n+(x.refundedAmount||0),0),dueAt:i.dueAt,currencyCode:i.currencyCode,payToken:['paid','refunded'].includes(i.status)||t.status==='cancelled'?null:`p.${i.id}.${token}`}))};
 }
-// Customer lookup: both the booking code and the email on file must match; only status data is returned.
+// Customer lookup: both the booking code and the email on file must match. Returns status data and the signed link to the client's own trip page.
 export async function lookupBooking(_root:any,{email,code}:any,context:any){
  const mail=String(email||'').trim().toLowerCase(),ref=String(code||'').trim().toUpperCase();
  if(!/^\S+@\S+\.\S+$/.test(mail)||!/^(TR|INV)-[A-Z0-9]{16}$/.test(ref))throw refuse('Booking not found');
  const db=guardKeystonePrismaResults(context.prisma as any);
- const trip=await db.trip.findFirst({where:{client:{email:{equals:mail,mode:'insensitive'}},OR:[{tripNumber:ref},{invoices:{some:{number:ref}}}]},select:{tripNumber:true,title:true,status:true,startDate:true,endDate:true,invoices:{select:{number:true,status:true,totalCents:true,collectedCents:true,currencyCode:true,payments:{select:{refundedAmount:true}}}}}});
- if(!trip)throw refuse('Booking not found');return {...trip,invoices:trip.invoices.map(({payments,...i}:{payments?:{refundedAmount?:number|null}[]}&Record<string,unknown>)=>({...i,refundedCents:(payments||[]).reduce((n:number,x:{refundedAmount?:number|null})=>n+(x.refundedAmount||0),0)}))};
+ const trip=await db.trip.findFirst({where:{client:{email:{equals:mail,mode:'insensitive'}},OR:[{tripNumber:ref},{invoices:{some:{number:ref}}}]},select:{id:true,tripNumber:true,title:true,status:true,startDate:true,endDate:true,invoices:{select:{number:true,status:true,totalCents:true,collectedCents:true,currencyCode:true,payments:{select:{refundedAmount:true}}}}}});
+ if(!trip)throw refuse('Booking not found');const {id:tripId,...found}=trip as any;return {...found,tripToken:signedTripToken(tripId),invoices:trip.invoices.map(({payments,...i}:{payments?:{refundedAmount?:number|null}[]}&Record<string,unknown>)=>({...i,refundedCents:(payments||[]).reduce((n:number,x:{refundedAmount?:number|null})=>n+(x.refundedAmount||0),0)}))};
 }

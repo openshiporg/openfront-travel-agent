@@ -26,6 +26,7 @@ export async function InvoicePage({ params, searchParams }: { params: Promise<{ 
       </ul>
       {payment_intent ? <ConfirmPayment token={token} paymentIntentId={payment_intent} /> : null}
       {i.status === 'paid' ? <div className={box}><p role="status" className="text-base font-semibold">{i.refundedCents > 0 ? `Partially refunded: ${dollars(i.refundedCents, i.currencyCode)} of ${dollars(i.collectedCents, i.currencyCode)} returned.` : 'Paid in full.'}</p><p>Confirmation code: <span className="font-medium">{i.number}</span></p><p>Trip code: <span className="font-medium">{i.trip.tripNumber}</span></p><p className="text-slate-600">Keep these codes. With your email they find this booking under Find my booking.</p></div> : i.status === 'refunded' ? <div className={box}><p role="status">This payment was refunded.</p></div> : i.trip.status === 'cancelled' ? <div className={box}><p role="status">This trip was cancelled, so this invoice can no longer be paid.</p></div> : !payment_intent && due > 0 ? <PayInvoice token={token} publishableKey={await stripePublishableKey()} amount={dollars(due, i.currencyCode)} /> : null}
+      {i.tripToken ? <p className="text-sm"><a className="link inline-flex min-h-11 items-center font-medium" href={`/trip/${i.tripToken}`}>See your trip, itinerary and invoices</a></p> : null}
     </div>
   )
 }

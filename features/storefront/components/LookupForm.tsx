@@ -37,7 +37,8 @@ export function LookupForm() {
               ))}
             </ul>
           ) : <p className="text-sm text-slate-700">No invoices yet.</p>}
-          <p className="text-sm text-slate-600">To pay or see the itinerary, open the trip link your advisor emailed you.</p>
+          {trip.tripToken ? <p><a className="cta" href={`/trip/${trip.tripToken}`}>{trip.invoices.some((i: any) => !['paid', 'refunded', 'void'].includes(i.status) && i.totalCents > i.collectedCents) && trip.status !== 'cancelled' ? 'Open my trip and pay' : 'Open my trip'}</a></p> : null}
+          <p className="text-sm text-slate-600">Your trip page has the itinerary, every invoice and what is still due.</p>
         </section>
       ) : null}
     </div>
