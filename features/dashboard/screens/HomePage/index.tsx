@@ -52,7 +52,7 @@ function ListCard({ list, count, singletonItemId = null, hideCreate = false }: L
       {!hideCreate && !isSingleton && (
         <Link 
           href={`/dashboard/${list.path}/create`}
-          className="absolute top-3 right-3"
+          className="absolute right-1 top-1 grid size-11 place-items-center md:right-3 md:top-3 md:size-auto"
         >
           <Button
             variant="outline" 

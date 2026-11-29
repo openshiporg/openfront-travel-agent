@@ -145,7 +145,7 @@ export function ListTable({
       return (
         <Link 
           href={`${basePath}/${list.path}/${encodeURIComponent(item.id)}`}
-          className="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
+          className="inline-flex min-h-11 items-center font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline md:min-h-0"
         >
           {item[fieldKey]?.toString() || item.id}
         </Link>
@@ -359,7 +359,7 @@ export function ListTable({
                   <td className="whitespace-nowrap py-3 px-5 text-sm text-gray-600 dark:text-gray-400">
                     <Link
                       href={`${basePath}/${list.path}/${item.id}`}
-                      className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium"
+                      className="inline-flex min-h-11 items-center text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium md:min-h-0"
                     >
                       View
                     </Link>
