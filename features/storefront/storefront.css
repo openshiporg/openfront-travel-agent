@@ -13,3 +13,31 @@ body:has(.shop) { --primary: #1d4ed8; --primary-foreground: #fff; --ring: #1d4ed
 .shop .cta:hover { background: #1e40af; }
 .shop .link { text-decoration: underline; text-decoration-color: rgb(15 23 42 / 0.3); text-underline-offset: 3px; }
 .shop .link:hover { text-decoration-color: currentColor; }
+
+/* Dark mode: the public pages follow the visitor's device setting, like the staff side. */
+@media (prefers-color-scheme: dark) {
+  body:has(.shop) {
+    color-scheme: dark;
+    --background: #0b1220; --foreground: #f1f5f9; --card: #111a2e; --card-foreground: #f1f5f9; --popover: #111a2e; --popover-foreground: #f1f5f9;
+    --muted: #1e293b; --muted-foreground: #cbd5e1; --accent: #1e293b; --accent-foreground: #f1f5f9; --secondary: #1e293b; --secondary-foreground: #f1f5f9;
+    --border: rgb(148 163 184 / 0.28); --input: rgb(148 163 184 / 0.4); --primary: #2563eb; --primary-foreground: #fff; --ring: #93c5fd; --destructive: #fca5a5;
+    background-color: #0b1220;
+  }
+  body:has(.shop) .bg-slate-50 { background-color: #0b1220; }
+  body:has(.shop) .bg-slate-200 { background-color: #1e293b; }
+  body:has(.shop) .hover\:bg-slate-200\/70:hover { background-color: rgb(51 65 85 / 0.7); }
+  body:has(.shop) .text-slate-900 { color: #f1f5f9; }
+  body:has(.shop) .text-slate-700 { color: #cbd5e1; }
+  body:has(.shop) .text-slate-600 { color: #cbd5e1; }
+  body:has(.shop) .text-red-700 { color: #fca5a5; }
+  body:has(.shop) .border-slate-200 { border-color: rgb(148 163 184 / 0.28); }
+  body:has(.shop) :where(.divide-slate-200 > :not(:last-child)) { border-color: rgb(148 163 184 / 0.28); }
+  body:has(.shop) .divide-slate-200 > * { border-color: rgb(148 163 184 / 0.28); }
+  body:has(.shop) .decoration-slate-300 { text-decoration-color: rgb(203 213 225 / 0.5); }
+  .shop ::selection { background: #2563eb; color: #fff; }
+  .shop [data-slot='button'][class*='from-primary'], .shop .cta { background-color: #2563eb; border-color: #2563eb; color: #fff; }
+  .shop [data-slot='button'][class*='from-primary']:hover, .shop .cta:hover { background-color: #3b82f6; }
+  .shop [data-slot='input'], .shop textarea, .shop [data-slot='select-trigger'] { background-color: #111a2e; border-color: rgb(148 163 184 / 0.4); color: #f1f5f9; }
+  .shop a:focus-visible { outline-color: #93c5fd; }
+  .shop .link { text-decoration-color: rgb(203 213 225 / 0.5); }
+}

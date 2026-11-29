@@ -33,7 +33,9 @@ export function PayInvoice({ token, publishableKey, amount }: { token: string; p
         if (!started.ok) throw new Error(started.error)
         const Stripe = await loadStripe()
         const stripe = Stripe(publishableKey)
-        const elements = stripe.elements({ clientSecret: started.data.clientSecret })
+        // The card form matches the page: dark when the visitor's device is set to dark.
+        const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+        const elements = stripe.elements({ clientSecret: started.data.clientSecret, appearance: { theme: dark ? 'night' : 'stripe', variables: { colorPrimary: dark ? '#3b82f6' : '#1d4ed8', borderRadius: '12px', ...(dark ? { colorBackground: '#111a2e' } : {}) } } })
         if (cancelled || !mount.current) return
         elements.create('payment').mount(mount.current)
         state.current = { stripe, elements }
