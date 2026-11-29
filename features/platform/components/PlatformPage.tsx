@@ -6,7 +6,7 @@ export function PlatformPage({ title, subtitle, crumbs = [], actions, children }
       breadcrumbs={[{ type: 'link', label: 'Dashboard', href: '/dashboard' }, ...crumbs.map((c) => (c.href ? { type: 'link' as const, label: c.label, href: c.href } : { type: 'page' as const, label: c.label })), ...(crumbs.length ? [] : [{ type: 'page' as const, label: title }])]}
       header={
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0"><h1 className="truncate text-xl font-semibold md:text-2xl">{title}</h1>{subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}</div>
+          <div className="min-w-0"><h1 className="text-xl font-semibold [overflow-wrap:anywhere] sm:truncate md:text-2xl">{title}</h1>{subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}</div>
           {actions}
         </div>
       }

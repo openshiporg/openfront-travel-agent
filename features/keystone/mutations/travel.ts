@@ -266,6 +266,19 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
  await tx.inquiry.update({where:{id:inquiry.id},data:{clientId,...(['new','qualifying'].includes(inquiry.status)?{status:'proposal'}:{})}});await audit(tx,context,'create','Trip',row.id,null,row);return row;
  }),
  /** Lead pipeline: qualify, lose (with a reason) or reopen an inquiry. Won is set by the accepted proposal on its trip. */
+ /** Correct what the client typed on the request form (a misspelt name or email, a new phone). */
+ editInquiry:(context,input)=>command(context,'editInquiry',input,'canManageTrips',async tx=>{
+  const id=String(input.inquiryId||'');await lockTransactionKey(tx,`inquiry:${id}`);const q=await tx.inquiry.findUnique({where:{id}});if(!q)throw new Error('Inquiry not found');
+  const name=requiredText(input.name,'Name',2,120);const email=String(input.email||'').trim().toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>200)throw new Error('Enter a valid email address');
+  const short=(v:any,label:string,max:number)=>{const t=String(v??'').replace(/\s+/g,' ').trim();if(t.length>max)throw new Error(`${label} must be ${max} characters or fewer`);return t;};
+  const data={name,email,phone:short(input.phone,'Phone',40),destinations:short(input.destinations,'Destinations',300)};
+  await tx.inquiry.update({where:{id},data});await audit(tx,context,'edit','Inquiry',id,{name:q.name,email:q.email,phone:q.phone,destinations:q.destinations},data);return {id};
+ }),
+ /** The trip title is a label for staff and the client; it can be corrected at any time. */
+ renameTrip:(context,input)=>command(context,'renameTrip',input,'canManageTrips',async tx=>{
+  const t=await trip(tx,String(input.tripId||''));const title=requiredText(input.title,'Trip name',3,120);
+  if(title!==t.title){await tx.trip.update({where:{id:t.id},data:{title}});await audit(tx,context,'rename','Trip',t.id,{title:t.title},{title});}return {id:t.id};
+ }),
  moveInquiry:(context,input)=>command(context,'moveInquiry',input,'canManageTrips',async tx=>{
  const id=String(input.inquiryId||'');await lockTransactionKey(tx,`inquiry:${id}`);const q=await tx.inquiry.findUnique({where:{id},include:{trips:{select:{id:true,status:true}}}});if(!q)throw new Error('Inquiry not found');
  const next=String(input.status||'');if(next==='won')throw new Error('An inquiry is won when the client accepts a proposal on its trip');if(next==='proposal'&&!q.trips.length)throw new Error('Create a trip for this inquiry to move it to proposal');
