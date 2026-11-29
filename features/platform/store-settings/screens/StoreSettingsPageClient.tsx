@@ -31,11 +31,13 @@ interface StoreSettingsPageClientProps {
     logoColor: string;
   } | null;
   initialError: string | null;
+  agencyName: string;
 }
 
 export function StoreSettingsPageClient({
   initialData,
   initialError,
+  agencyName,
 }: StoreSettingsPageClientProps) {
   const [logoIcon, setLogoIcon] = useState(
     initialData?.logoIcon || DEFAULT_STORE_LOGO_ICON
@@ -47,7 +49,7 @@ export function StoreSettingsPageClient({
 
   const handleSave = async () => {
     if (!initialData?.id) {
-      toast.error('No store found to update');
+      toast.error('The logo could not be saved: agency settings are missing');
       return;
     }
 
@@ -58,18 +60,16 @@ export function StoreSettingsPageClient({
     });
 
     if (result.success) {
-      toast.success('Store settings updated successfully');
+      toast.success('Logo saved');
     } else {
-      toast.error(result.error || 'Failed to update store settings');
+      toast.error(result.error || 'The logo could not be saved');
     }
     setIsLoading(false);
   };
 
   if (initialError) {
     return (
-      <div className="p-6">
-        <div className="text-red-500">Error: {initialError}</div>
-      </div>
+      <p role="alert" className="text-sm text-red-600">The logo could not be loaded: {initialError}</p>
     );
   }
 
@@ -77,13 +77,22 @@ export function StoreSettingsPageClient({
   const selectedIcon = LOGO_ICONS.find((icon) => icon.lightSvg === logoIcon);
 
   return (
-    <div className="p-6 max-w-2xl pb-24 md:pb-6">
-      <h1 className="text-2xl font-bold mb-6">Store Settings</h1>
+    <div className="max-w-2xl pb-20 md:pb-0">
+      <div className="mb-6 flex items-center gap-2 rounded-lg border px-4 py-3 text-lg font-semibold tracking-tight">
+        <span className="sr-only">Preview: </span>
+        <div
+          aria-hidden
+          dangerouslySetInnerHTML={{ __html: logoIcon }}
+          style={{ filter: `hue-rotate(${logoColor}deg)` }}
+          className="[&>svg]:h-7 [&>svg]:w-7"
+        />
+        {agencyName}
+      </div>
 
       <div className="space-y-6">
         {/* Logo Icon Selector */}
         <div>
-          <Label>Logo Icon</Label>
+          <Label>Icon</Label>
           <div className="mt-2 flex items-center gap-2">
             <Select
               value={selectedIcon?.id || ''}
@@ -131,6 +140,7 @@ export function StoreSettingsPageClient({
                   size="icon"
                   className="h-12 w-12 shrink-0"
                   type="button"
+                  aria-label="Edit the icon as SVG code"
                 >
                   <Code className="h-4 w-4" />
                 </Button>
@@ -165,7 +175,7 @@ export function StoreSettingsPageClient({
 
         {/* Logo Color Selector */}
         <div>
-          <Label>Logo Color</Label>
+          <Label>Color</Label>
           <div className="mt-2">
             <Select
               value={logoColor}
@@ -207,7 +217,7 @@ export function StoreSettingsPageClient({
           </div>
         </div>
 
-        <StoreSettingsSaveBar onSave={handleSave} isSaving={isLoading} />
+        <StoreSettingsSaveBar onSave={handleSave} isSaving={isLoading} label="Save logo" />
       </div>
     </div>
   );

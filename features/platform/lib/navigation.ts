@@ -30,7 +30,7 @@ export const platformNavItems: PlatformNavItem[] = [
 
   { title: 'Payment Providers', href: '/platform/payment-providers', color: 'slate', description: 'Configure payment gateways.',                         icon: CreditCard, group: 'configuration' },
   { title: 'Settings',          href: '/platform/settings',          color: 'slate', description: 'Agency details, planning fee and host-agency split.', icon: Settings,   group: 'configuration' },
-  { title: 'Store',          href: '/platform/store',          color: 'slate', description: 'Configure store settings, logo, and branding.', icon: Store,   group: 'configuration' },
+  { title: 'Logo',           href: '/platform/store',          color: 'slate', description: 'The mark beside your agency name on the public site.', icon: Store,   group: 'configuration' },
 ]
 
 export const platformStandaloneItems = platformNavItems.filter((item) => item.group === 'standalone')
