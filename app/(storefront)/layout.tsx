@@ -7,7 +7,7 @@ import '@/features/storefront/storefront.css'
 
 export async function generateMetadata(): Promise<Metadata> {
   const name = (await getAgency()).name || 'Travel agency'
-  const description = `Plan a trip with ${name}. Tell an advisor where you want to go, pick from priced options, pay the deposit online and follow your itinerary.`
+  const description = `Plan a trip with ${name.replace(/\.$/, '')}. Tell an advisor where you want to go, pick from priced options, pay the deposit online and follow your itinerary.`
   return { title: { default: name, template: `%s | ${name}` }, description, openGraph: { type: 'website', siteName: name, title: name, description }, twitter: { card: 'summary', title: name, description } }
 }
 
