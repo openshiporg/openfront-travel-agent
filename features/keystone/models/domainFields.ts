@@ -22,4 +22,4 @@ return kind==="sell"?sell:kind==="collected"?collected:kind==="balance"?Math.max
 export const moneyShown = (centsField:string) => virtual({field:graphql.field({type:graphql.String,resolve(item:any){
  const n=Number(item[centsField]||0);const cur=/^[A-Z]{3}$/.test(item.currencyCode||'')?item.currencyCode:'USD';
  try{return new Intl.NumberFormat('en-US',{style:'currency',currency:cur}).format(n/100);}catch{return (n/100).toFixed(2)+' '+cur;}
-}}),ui:{createView:{fieldMode:'hidden'},itemView:{fieldMode:'read'}}});
+}}),label:'Amount',ui:{createView:{fieldMode:'hidden'},itemView:{fieldMode:'read'}}});

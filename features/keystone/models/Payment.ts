@@ -39,6 +39,7 @@ export const Payment = list({
     refundedAmount: integer({ defaultValue: 0, validation: { min: 0 } }),
     amountShown: moneyShown("amount"),
     amount: integer({
+      label: "Amount in cents",
       validation: { isRequired: true },
       ui: {
         description: "Payment amount in cents",

@@ -17,7 +17,7 @@ export const Refund = list({
   ui: { listView: { initialColumns: ["amountShown", "status", "reason", "order", "createdAt"] } },
   fields: {
     idempotencyKey: text({ validation: { isRequired: true }, isIndexed: "unique" }),
-    amount: integer({ validation: { isRequired: true, min: 1 } }),
+    amount: integer({ label: "Amount in cents", validation: { isRequired: true, min: 1 } }),
     amountShown: moneyShown("amount"),
     currencyCode: text({ validation: { isRequired: true } }),
     status: select({
