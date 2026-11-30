@@ -7,7 +7,7 @@ import {permissions, type Permission} from '../access';
 import {getOrCreateIdempotencyAttempt,updateIdempotencyAttempt} from '../utils/idempotency';
 import {commissionCents,advisorSplit,penaltyCents,fundsAfter,supplierRemainder,fundsDelta,integerMoney,assertTransition,refundableRemaining,assertRefundAmount,requiresApproval,overpaymentCents,writeOffRemaining} from '../lib/travel-money';
 import {consumeManagerApproval} from '../utils/managerApproval';
-import {validateDocumentUpload,documentStorageKey} from '../lib/documents';
+import {validateDocumentUpload,documentStorageKey,documentDownloadDisposition} from '../lib/documents';
 import {isObjectStorageConfigured,assertObjectStorageConfigured,signObjectRequest,verifyUploadedObject,type ObjectMetadata} from '../../integrations/storage';
 import {dayShift,shiftDate} from '../lib/trip-copy';
 import {parseProfile,readProfile,applyLoyalty} from '../lib/client-profile';
@@ -212,7 +212,7 @@ export const operators:Record<string,(context:any,input:any)=>Promise<any>>={
  },
  documentDownloadUrl:async(context,input)=>{
   const doc=await loadDocument(context,'canManageDocuments',input.documentId);if(!doc.verifiedAt)throw new Error('This document has not finished uploading');assertObjectStorageConfigured();
-  const signed=signObjectRequest('GET',objectOf(doc),120);await context.prisma.auditEvent.create({data:{actorId:context.session.itemId,action:'download',targetList:'Document',targetId:doc.id,requestId:randomBytes(12).toString('hex')}});
+  const signed=signObjectRequest('GET',objectOf(doc),120,new Date(),{'response-content-disposition':documentDownloadDisposition(doc.title,doc.mimeType)});await context.prisma.auditEvent.create({data:{actorId:context.session.itemId,action:'download',targetList:'Document',targetId:doc.id,requestId:randomBytes(12).toString('hex')}});
   return {url:signed.url,expiresAt:signed.expiresAt};
  },
  saveTripTraveler:(context,input)=>command(context,'saveTripTraveler',input,'canManageClients',async tx=>{
