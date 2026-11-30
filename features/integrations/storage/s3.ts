@@ -81,6 +81,8 @@ export function signObjectRequest(
   metadata: ObjectMetadata,
   expiresSeconds = 600,
   now = new Date(),
+  /** Signed response overrides for GET, e.g. { "response-content-disposition": "attachment; filename=..." }. */
+  responseParams: Record<string, string> = {},
 ): SignedObjectRequest {
   const storage = config();
   const url = objectUrl(storage, metadata.key);
@@ -100,6 +102,7 @@ export function signObjectRequest(
     "X-Amz-Date": amzDate,
     "X-Amz-Expires": String(Math.min(Math.max(expiresSeconds, 60), 900)),
     "X-Amz-SignedHeaders": signedHeaderNames.join(";"),
+    ...(method === "GET" ? responseParams : {}),
   });
   const canonicalQuery = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => `${encode(key)}=${encode(value)}`).join("&");
   const canonicalRequest = [
