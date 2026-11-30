@@ -13,6 +13,7 @@ import {
 
 import { isSignedIn, permissions } from "../access";
 import { trackingFields } from "./trackingFields";
+import { moneyShown } from "./domainFields";
 
 export const Payment = list({
   access: {
@@ -27,7 +28,7 @@ export const Payment = list({
   },
   ui: {
     listView: {
-      initialColumns: ["amount", "status", "paymentMethod", "order", "createdAt"],
+      initialColumns: ["amountShown", "status", "paymentMethod", "order", "createdAt"],
     },
   },
   fields: {
@@ -36,6 +37,7 @@ export const Payment = list({
     idempotencyKey: text({ validation: { isRequired: true }, isIndexed: "unique" }),
     reservedAt: timestamp(),
     refundedAmount: integer({ defaultValue: 0, validation: { min: 0 } }),
+    amountShown: moneyShown("amount"),
     amount: integer({
       validation: { isRequired: true },
       ui: {

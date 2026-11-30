@@ -3320,6 +3320,7 @@ type ClientFundsEntry {
   reference: String
   reason: String
   amountCents: Int
+  amountShown: String
   occurredAt: DateTime
   trip: Trip
   component: TripComponent
@@ -4481,6 +4482,7 @@ type Payment {
   idempotencyKey: String
   reservedAt: DateTime
   refundedAmount: Int
+  amountShown: String
   amount: Int
   data: JSON
   currencyCode: String
@@ -4649,6 +4651,7 @@ type Refund {
   id: ID!
   idempotencyKey: String
   amount: Int
+  amountShown: String
   currencyCode: String
   status: String
   reason: String
@@ -5324,6 +5327,9 @@ type Mutation {
   updateTripPlanning(input: TravelJSON!): TravelJSON
   updateComponentTerms(input: TravelJSON!): TravelJSON
   createTripFromInquiry(input: TravelJSON!): TravelJSON
+  editInquiry(input: TravelJSON!): TravelJSON
+  correctCancelReason(input: TravelJSON!): TravelJSON
+  renameTrip(input: TravelJSON!): TravelJSON
   moveInquiry(input: TravelJSON!): TravelJSON
   buildProposal(input: TravelJSON!): TravelJSON
   completeTask(input: TravelJSON!): TravelJSON
@@ -5357,6 +5363,9 @@ type Mutation {
   checkClientRefund(input: TravelJSON!): TravelJSON
   claimCommission(input: TravelJSON!): TravelJSON
   payAdvisorCommission(input: TravelJSON!): TravelJSON
+  saveClient(input: TravelJSON!): TravelJSON
+  saveSupplier(input: TravelJSON!): TravelJSON
+  addTask(input: TravelJSON!): TravelJSON
   writeOffCommission(input: TravelJSON!): TravelJSON
   shareItinerary(input: TravelJSON!): TravelJSON
   cancelTrip(input: TravelJSON!): TravelJSON

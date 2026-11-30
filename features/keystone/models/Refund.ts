@@ -2,6 +2,7 @@ import { list } from "@keystone-6/core";
 import { integer, json, relationship, select, text, timestamp } from "@keystone-6/core/fields";
 import { permissions } from "../access";
 import { trackingFields } from "./trackingFields";
+import { moneyShown } from "./domainFields";
 
 export const Refund = list({
   access: {
@@ -13,10 +14,11 @@ export const Refund = list({
     },
   },
   // The idempotency key is an internal retry guard; staff see the refund, not the key.
-  ui: { listView: { initialColumns: ["amount", "status", "reason", "order", "createdAt"] } },
+  ui: { listView: { initialColumns: ["amountShown", "status", "reason", "order", "createdAt"] } },
   fields: {
     idempotencyKey: text({ validation: { isRequired: true }, isIndexed: "unique" }),
     amount: integer({ validation: { isRequired: true, min: 1 } }),
+    amountShown: moneyShown("amount"),
     currencyCode: text({ validation: { isRequired: true } }),
     status: select({
       type: "string",
