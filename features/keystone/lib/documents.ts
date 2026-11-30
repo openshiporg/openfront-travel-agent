@@ -32,12 +32,3 @@ export function validateDocumentUpload(i: { kind: unknown; title: unknown; mimeT
 export function documentStorageKey(tripId: string, mimeType: string) {
   return `trips/${tripId}/documents/${randomBytes(16).toString('hex')}/file.${DOCUMENT_MIME_TYPES[mimeType]}`
 }
-
-/** "attachment" header that saves the file under its document title, e.g. "Krka day tour voucher.pdf". */
-export function documentDownloadDisposition(title: string, mimeType: string) {
-  const ext = DOCUMENT_MIME_TYPES[mimeType] || 'bin'
-  const base = String(title || '').replace(/[\u0000-\u001f\u007f/\\:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'document'
-  const name = base.toLowerCase().endsWith(`.${ext}`) ? base : `${base}.${ext}`
-  const ascii = name.normalize('NFKD').replace(/[^\x20-\x7e]/g, '').replace(/["\\%]/g, '').trim() || `document.${ext}`
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`
-}
