@@ -12,6 +12,8 @@ export const Refund = list({
       delete: () => false,
     },
   },
+  // The idempotency key is an internal retry guard; staff see the refund, not the key.
+  ui: { listView: { initialColumns: ["amount", "status", "reason", "order", "createdAt"] } },
   fields: {
     idempotencyKey: text({ validation: { isRequired: true }, isIndexed: "unique" }),
     amount: integer({ validation: { isRequired: true, min: 1 } }),
