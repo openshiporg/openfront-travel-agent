@@ -8,6 +8,19 @@ Openfront Travel Agent is a self-hostable back office and client site for indepe
 
 **Documentation:** [docs.openship.org/docs/openfront/travel-agent](https://docs.openship.org/docs/openfront/travel-agent)
 
+## Demo
+
+| | |
+|---|---|
+| **Storefront** | [travel-agent.openship.org](https://travel-agent.openship.org) |
+| **Dashboard** | [travel-agent.openship.org/dashboard](https://travel-agent.openship.org/dashboard) |
+| **User** | `wayfarer@openship.org` |
+| **Password** | `wRRgVQ7fovGMVhB8KLiHYE` |
+
+[Learn more →](https://openship.org/products/openfront-travel-agent)
+
+[Documentation →](https://docs.openship.org/docs/openfront/travel-agent/)
+
 ## Live app
 
 | | |
