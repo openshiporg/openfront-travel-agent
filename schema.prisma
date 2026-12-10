@@ -36,6 +36,7 @@ model User {
   passwordResetIssuedAt          DateTime?
   passwordResetRedeemedAt        DateTime?
   from_OAuthToken_user           OAuthToken[]              @relation("OAuthToken_user")
+  from_Journey_advisor           Journey[]                 @relation("Journey_advisor")
   from_TripComponent_confirmedBy TripComponent[]           @relation("TripComponent_confirmedBy")
   from_Task_completedBy          Task[]                    @relation("Task_completedBy")
 
@@ -185,19 +186,20 @@ model Inquiry {
 }
 
 model Destination {
-  id              String   @id @default(cuid())
-  name            String   @default("")
-  slug            String   @default("")
-  country         String   @default("")
-  specialty       String   @default("")
+  id              String    @id @default(cuid())
+  name            String    @default("")
+  slug            String    @default("")
+  country         String    @default("")
+  specialty       String    @default("")
   photo_id        String?
   photo_filesize  Int?
   photo_width     Int?
   photo_height    Int?
   photo_extension String?
-  trips           Trip[]   @relation("Destination_trips")
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @default(now()) @updatedAt
+  trips           Trip[]    @relation("Destination_trips")
+  journeys        Journey[] @relation("Journey_destination")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @default(now()) @updatedAt
 }
 
 model Trip {
@@ -214,6 +216,8 @@ model Trip {
   inquiry          Inquiry?           @relation("Trip_inquiry", fields: [inquiryId], references: [id])
   inquiryId        String?            @map("inquiry")
   destinations     Destination[]      @relation("Destination_trips")
+  departure        JourneyDeparture?  @relation("Trip_departure", fields: [departureId], references: [id])
+  departureId      String?            @map("departure")
   status           TripStatusType?    @default(planning)
   cancelReason     String             @default("")
   cancelledAt      DateTime?
@@ -237,6 +241,65 @@ model Trip {
   @@index([clientId])
   @@index([advisorId])
   @@index([inquiryId])
+  @@index([departureId])
+}
+
+model Journey {
+  id                    String             @id @default(cuid())
+  title                 String             @default("")
+  slug                  String             @unique @default("")
+  summary               String             @default("")
+  description           String             @default("")
+  included              String             @default("")
+  cancellationPolicy    String             @default("")
+  days                  Int?               @default(7)
+  itinerary             Json?              @default("[]")
+  pricePerTravelerCents Int?               @default(0)
+  depositBps            Int?               @default(0)
+  balanceDueDays        Int?               @default(60)
+  commissionBps         Int?               @default(0)
+  photo_id              String?
+  photo_filesize        Int?
+  photo_width           Int?
+  photo_height          Int?
+  photo_extension       String?
+  destination           Destination?       @relation("Journey_destination", fields: [destinationId], references: [id])
+  destinationId         String?            @map("destination")
+  supplier              Supplier?          @relation("Journey_supplier", fields: [supplierId], references: [id])
+  supplierId            String?            @map("supplier")
+  advisor               User?              @relation("Journey_advisor", fields: [advisorId], references: [id])
+  advisorId             String?            @map("advisor")
+  departures            JourneyDeparture[] @relation("JourneyDeparture_journey")
+  status                JourneyStatusType? @default(draft)
+  currencyCode          String             @default("USD")
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @default(now()) @updatedAt
+
+  @@index([destinationId])
+  @@index([supplierId])
+  @@index([advisorId])
+}
+
+model JourneyDeparture {
+  id        String                      @id @default(cuid())
+  journey   Journey?                    @relation("JourneyDeparture_journey", fields: [journeyId], references: [id])
+  journeyId String?                     @map("journey")
+  startDate DateTime
+  capacity  Int?                        @default(12)
+  status    JourneyDepartureStatusType? @default(open)
+  trips     Trip[]                      @relation("Trip_departure")
+  createdAt DateTime                    @default(now())
+  updatedAt DateTime                    @default(now()) @updatedAt
+
+  @@index([journeyId])
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique @default("")
+  source    String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 }
 
 model Proposal {
@@ -387,6 +450,7 @@ model Supplier {
   receipts                   CommissionReceipt[] @relation("CommissionReceipt_supplier")
   createdAt                  DateTime            @default(now())
   updatedAt                  DateTime            @default(now()) @updatedAt
+  from_Journey_supplier      Journey[]           @relation("Journey_supplier")
 }
 
 model SupplierContact {
@@ -663,6 +727,23 @@ model AgencySettings {
   refundApprovalThresholdCents Int?     @default(50000)
   hostAgencySplitBps           Int?     @default(0)
   currencyCode                 String   @default("USD")
+  tagline                      String   @default("")
+  heroTitle                    String   @default("")
+  heroText                     String   @default("")
+  heroPhoto_id                 String?
+  heroPhoto_filesize           Int?
+  heroPhoto_width              Int?
+  heroPhoto_height             Int?
+  heroPhoto_extension          String?
+  testimonialQuote             String   @default("")
+  testimonialAuthor            String   @default("")
+  testimonialStars             Int?     @default(0)
+  testimonialPhoto_id          String?
+  testimonialPhoto_filesize    Int?
+  testimonialPhoto_width       Int?
+  testimonialPhoto_height      Int?
+  testimonialPhoto_extension   String?
+  reasons                      String   @default("")
   logoIcon                     String   @default("<svg width=\"100%\" height=\"100%\" viewBox=\"0 0 40 48\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M20 4V16.3604C20 19.087 16.6569 20.3998 14.8016 18.4017L7 10M40 24H27.6396C24.913 24 23.6002 20.6569 25.5983 18.8016L34 11M20 44V31.6396C20 28.913 23.3431 27.6002 25.1984 29.5983L33 38M0 24L12.3604 24C15.087 24 16.3998 27.3431 14.4017 29.1984L6 37\" stroke=\"#175CD3\" stroke-width=\"4\"/></svg>")
   logoColor                    String   @default("180")
   createdAt                    DateTime @default(now())
@@ -904,6 +985,17 @@ enum TripStatusType {
   traveling
   completed
   cancelled
+}
+
+enum JourneyStatusType {
+  draft
+  published
+  archived
+}
+
+enum JourneyDepartureStatusType {
+  open
+  closed
 }
 
 enum ProposalStatusType {

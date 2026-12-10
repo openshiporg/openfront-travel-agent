@@ -7,7 +7,7 @@ import { DEFAULT_STORE_LOGO_COLOR, DEFAULT_STORE_LOGO_ICON } from '../../platfor
 
 type Template='full'|'minimal';
 const DAY=86400000;
-const PHASES=['agency','advisors','suppliers','destinations','clients','inquiries','trips','providers'] as const;
+const PHASES=['agency','advisors','suppliers','destinations','journeys','clients','inquiries','trips','providers'] as const;
 export type SeedPhase=typeof PHASES[number];
 const MINIMAL={advisors:1,suppliers:1,clients:1,inquiries:0,trips:1};
 const at=(offset:number|null|undefined)=>offset==null?null:new Date(Date.now()+offset*DAY);
@@ -19,6 +19,7 @@ function pick(template:Template){
   const supplier=s.suppliers[0].name;
   s.trips=[{title:'First proposal',status:'proposal_sent',client:s.clients[0].name,advisor:0,destinations:[s.destinations[0].name],startOffset:150,endOffset:160,planningFeeCents:s.agency.defaultPlanningFeeCents,travelers:[[s.clients[0].name.split(' ')[0],s.clients[0].name.split(' ').slice(1).join(' ')]],proposals:[{version:1,status:'sent',introNote:'',options:[{title:'Option A',items:[{kind:'hotel',supplier,title:'Hotel, 5 nights',sellCents:300000,estimatedCommissionBps:1200,details:''}]}]}],components:[],invoices:[],receipts:[],itinerary:[]}];
   s.destinations=s.destinations.slice(0,1);
+  s.journeys=(s.journeys||[]).filter((j:any)=>j.destination===s.destinations[0].name).slice(0,1).map((j:any)=>({...j,supplier}));
   return s;
 }
 export function seedPhases(){return [...PHASES];}
@@ -34,7 +35,9 @@ export async function ensureTravelOnboardingPhase(context:any,{phase,template}:{
     const data={name:a.name,address:a.address,email:a.email,phone:a.phone,defaultPlanningFeeCents:a.defaultPlanningFeeCents,refundApprovalThresholdCents:a.refundApprovalThresholdCents,hostAgencySplitBps:a.hostAgencySplitBps,currencyCode:a.currencyCode};
     // As in E-commerce onboarding: the store always gets a registry logo and hue; seed values win when present.
     const logo={logoIcon:a.logoIcon||DEFAULT_STORE_LOGO_ICON,logoColor:a.logoColor||DEFAULT_STORE_LOGO_COLOR};
-    if(existing)await db.agencySettings.update({where:{id:existing.id},data:existing.logoIcon?data:{...data,...logo}});else await db.agencySettings.create({data:{...data,...logo}});count=1;
+    // What the public site says about the agency; words the agency already wrote are kept.
+    const site={tagline:a.tagline||'',heroTitle:a.heroTitle||'',heroText:a.heroText||'',testimonialQuote:a.testimonialQuote||'',testimonialAuthor:a.testimonialAuthor||'',testimonialStars:a.testimonialStars||0,reasons:a.reasons||''};
+    if(existing)await db.agencySettings.update({where:{id:existing.id},data:{...data,...(existing.logoIcon?{}:logo),...(existing.heroTitle||existing.tagline?{}:site)}});else await db.agencySettings.create({data:{...data,...logo,...site}});count=1;
   }
   if(phase==='advisors'){
     const roles:Record<string,string>={};
@@ -61,6 +64,18 @@ export async function ensureTravelOnboardingPhase(context:any,{phase,template}:{
     }
   }
   if(phase==='destinations'){for(const d of s.destinations){if(!(await db.destination.findFirst({where:{slug:d.slug}})))await db.destination.create({data:d});count++;}}
+  if(phase==='journeys'){
+    const ids=await advisorIds();
+    for(const [n,j] of (s.journeys||[]).entries()){
+      const slug=String(j.title).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70);
+      if(await db.journey.findUnique({where:{slug}})){count++;continue;}
+      const destination=await db.destination.findFirst({where:{name:j.destination}});const supplier=await db.supplier.findFirst({where:{name:j.supplier}});
+      const row=await db.journey.create({data:{title:j.title,slug,summary:j.summary,description:j.description,included:j.included,cancellationPolicy:j.cancellationPolicy,days:j.days,itinerary:j.itinerary,pricePerTravelerCents:j.pricePerTravelerCents,depositBps:j.depositBps,balanceDueDays:j.balanceDueDays,commissionBps:j.commissionBps,destinationId:destination?.id||null,supplierId:supplier?.id||null,advisorId:ids[n%Math.max(ids.length,1)]||context.session?.itemId||null,status:'published',currencyCode:s.agency.currencyCode||'USD'}});
+      // Departures land on a Saturday so the dates read like a real programme.
+      for(const d of j.departures){const day=at(d.startOffset)!;day.setUTCHours(12,0,0,0);day.setUTCDate(day.getUTCDate()+((6-day.getUTCDay()+7)%7));await db.journeyDeparture.create({data:{journeyId:row.id,startDate:day,capacity:d.capacity,status:'open'}});}
+      count++;
+    }
+  }
   if(phase==='clients'){for(const c of s.clients){if(!(await db.client.findFirst({where:{email:c.email}})))await db.client.create({data:c});count++;}}
   if(phase==='inquiries'){
     const ids=await advisorIds();

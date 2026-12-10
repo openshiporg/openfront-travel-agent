@@ -7,7 +7,14 @@
   "defaultPlanningFeeCents": 45000,
   "refundApprovalThresholdCents": 100000,
   "hostAgencySplitBps": 2000,
-  "currencyCode": "USD"
+  "currencyCode": "USD",
+  "tagline": "Boutique travel agency",
+  "heroTitle": "Extraordinary journeys, personally planned",
+  "heroText": "Small-group trips and tailor-made itineraries, planned by advisors who have been there.",
+  "testimonialQuote": "Every detail was taken care of. We saw a side of Greece we would never have found on our own.",
+  "testimonialAuthor": "Elena M.",
+  "testimonialStars": 5,
+  "reasons": "Advisors who have travelled every route\nOne person looks after your trip from start to finish\nSmall groups and hand-picked places to stay\nClear prices, with the deposit and balance dates up front"
  },
  "advisors": [
   {
@@ -2017,6 +2024,388 @@
    "name": "Jordan Ellis",
    "email": "jordan@wayfarer.example",
    "role": "Manager"
+  }
+ ],
+ "journeys": [
+  {
+   "title": "Greece: Islands and Ancient Cities",
+   "destination": "Greece",
+   "supplier": "Cobalt Island Hotels",
+   "days": 8,
+   "pricePerTravelerCents": 389000,
+   "depositBps": 2500,
+   "balanceDueDays": 60,
+   "commissionBps": 1200,
+   "summary": "Athens, Naxos and Santorini by ferry, with time to swim and wander.",
+   "description": "Three nights in Athens and the Peloponnese, then the Cyclades by ferry: quiet Naxos first, Santorini last. Small group of twelve at most, with a local guide throughout.",
+   "included": "7 nights in small hotels with breakfast\nFerry tickets and all transfers\nGuided visits to the Acropolis and Akrotiri\n4 dinners\nA local guide for the whole trip",
+   "cancellationPolicy": "Free cancellation up to 60 days before departure, less the deposit. From 59 to 30 days before departure 50% of the trip price is kept. Inside 30 days the full price is kept. We recommend travel insurance.",
+   "itinerary": [
+    {
+     "title": "Arrive in Athens",
+     "details": "Transfer to the hotel in Plaka and a welcome dinner."
+    },
+    {
+     "title": "Acropolis and the old city",
+     "details": "Morning visit with a guide, free afternoon."
+    },
+    {
+     "title": "Ferry to Naxos",
+     "details": "Afternoon at the beach."
+    },
+    {
+     "title": "Naxos villages",
+     "details": "Marble villages, olive oil and lunch in the hills."
+    },
+    {
+     "title": "Ferry to Santorini",
+     "details": "Sunset walk from Fira to Imerovigli."
+    },
+    {
+     "title": "Akrotiri and the caldera",
+     "details": "Guided visit, then a boat on the caldera."
+    },
+    {
+     "title": "Free day in Oia",
+     "details": "Your advisor books anything you want to add."
+    },
+    {
+     "title": "Departure",
+     "details": "Transfer to Santorini airport."
+    }
+   ],
+   "departures": [
+    {
+     "startOffset": 75,
+     "capacity": 12
+    },
+    {
+     "startOffset": 138,
+     "capacity": 12
+    },
+    {
+     "startOffset": 201,
+     "capacity": 12
+    }
+   ]
+  },
+  {
+   "title": "Italy: Art, Food and the Amalfi Coast",
+   "destination": "Italy",
+   "supplier": "Bella Italia DMC",
+   "days": 10,
+   "pricePerTravelerCents": 524000,
+   "depositBps": 2500,
+   "balanceDueDays": 60,
+   "commissionBps": 1200,
+   "summary": "Rome, Florence and the Amalfi Coast with cooking, wine and time by the sea.",
+   "description": "Renaissance cities, a Tuscan farmhouse and three slow days on the coast. Trains between cities, private drivers on the coast.",
+   "included": "9 nights in boutique hotels with breakfast\nFirst-class rail and private transfers\nVatican and Uffizi entry with a guide\nA cooking class and a vineyard lunch\n5 dinners",
+   "cancellationPolicy": "Free cancellation up to 60 days before departure, less the deposit. From 59 to 30 days before departure 50% of the trip price is kept. Inside 30 days the full price is kept. We recommend travel insurance.",
+   "itinerary": [
+    {
+     "title": "Arrive in Rome",
+     "details": "Evening walk through the old centre."
+    },
+    {
+     "title": "Vatican and Trastevere",
+     "details": "Early entry with a guide."
+    },
+    {
+     "title": "Train to Florence",
+     "details": "Uffizi in the afternoon."
+    },
+    {
+     "title": "Tuscan farmhouse",
+     "details": "Cooking class and lunch."
+    },
+    {
+     "title": "Chianti",
+     "details": "Vineyard visit and tasting."
+    },
+    {
+     "title": "Train to Naples, drive to Amalfi",
+     "details": ""
+    },
+    {
+     "title": "Positano by boat",
+     "details": ""
+    },
+    {
+     "title": "Ravello",
+     "details": "Gardens and a free afternoon."
+    },
+    {
+     "title": "Free day on the coast",
+     "details": ""
+    },
+    {
+     "title": "Departure",
+     "details": "Transfer to Naples airport."
+    }
+   ],
+   "departures": [
+    {
+     "startOffset": 96,
+     "capacity": 12
+    },
+    {
+     "startOffset": 159,
+     "capacity": 12
+    }
+   ]
+  },
+  {
+   "title": "Japan: Culture and Calm",
+   "destination": "Japan",
+   "supplier": "Nippon Journeys DMC",
+   "days": 12,
+   "pricePerTravelerCents": 689000,
+   "depositBps": 2500,
+   "balanceDueDays": 60,
+   "commissionBps": 1200,
+   "summary": "Tokyo to Kyoto by rail, with temples, tea and two nights in a ryokan.",
+   "description": "Tokyo, Kanazawa and Kyoto by bullet train, with two nights in a ryokan with hot spring baths in between.",
+   "included": "11 nights including 2 in a ryokan with dinner\nRail pass and luggage forwarding\nTea ceremony and a private garden visit\nA guide in each city",
+   "cancellationPolicy": "Free cancellation up to 60 days before departure, less the deposit. From 59 to 30 days before departure 50% of the trip price is kept. Inside 30 days the full price is kept. We recommend travel insurance.",
+   "itinerary": [
+    {
+     "title": "Arrive in Tokyo",
+     "details": ""
+    },
+    {
+     "title": "Tokyo old and new",
+     "details": "Asakusa, Meiji shrine and Shibuya."
+    },
+    {
+     "title": "Tokyo free day",
+     "details": ""
+    },
+    {
+     "title": "Train to Kanazawa",
+     "details": "Kenrokuen garden."
+    },
+    {
+     "title": "Kanazawa",
+     "details": "Samurai and geisha districts."
+    },
+    {
+     "title": "Ryokan in the Japanese Alps",
+     "details": "Hot spring baths and kaiseki dinner."
+    },
+    {
+     "title": "Ryokan",
+     "details": ""
+    },
+    {
+     "title": "Train to Kyoto",
+     "details": ""
+    },
+    {
+     "title": "Kyoto temples",
+     "details": "Fushimi Inari at dawn."
+    },
+    {
+     "title": "Tea and gardens",
+     "details": ""
+    },
+    {
+     "title": "Nara day trip",
+     "details": ""
+    },
+    {
+     "title": "Departure",
+     "details": "Train to Osaka airport."
+    }
+   ],
+   "departures": [
+    {
+     "startOffset": 117,
+     "capacity": 12
+    },
+    {
+     "startOffset": 222,
+     "capacity": 12
+    }
+   ]
+  },
+  {
+   "title": "Costa Rica: Rainforest and Coast",
+   "destination": "Costa Rica",
+   "supplier": "Pura Vida Costa Rica DMC",
+   "days": 8,
+   "pricePerTravelerCents": 312000,
+   "depositBps": 2500,
+   "balanceDueDays": 60,
+   "commissionBps": 1200,
+   "summary": "Arenal volcano, cloud forest and the Pacific coast with a naturalist guide.",
+   "description": "Hot springs under Arenal, hanging bridges in Monteverde and three days on the Pacific. Good for families with children over eight.",
+   "included": "7 nights in lodges with breakfast\nAll transfers\nNaturalist guide\nHanging bridges, night walk and a river float\n3 dinners",
+   "cancellationPolicy": "Free cancellation up to 60 days before departure, less the deposit. From 59 to 30 days before departure 50% of the trip price is kept. Inside 30 days the full price is kept. We recommend travel insurance.",
+   "itinerary": [
+    {
+     "title": "Arrive in San José",
+     "details": ""
+    },
+    {
+     "title": "Drive to Arenal",
+     "details": "Hot springs in the evening."
+    },
+    {
+     "title": "Arenal",
+     "details": "Volcano trail and river float."
+    },
+    {
+     "title": "Monteverde",
+     "details": "Hanging bridges."
+    },
+    {
+     "title": "Cloud forest",
+     "details": "Night walk."
+    },
+    {
+     "title": "Pacific coast",
+     "details": ""
+    },
+    {
+     "title": "Manuel Antonio park",
+     "details": ""
+    },
+    {
+     "title": "Departure",
+     "details": "Transfer to San José airport."
+    }
+   ],
+   "departures": [
+    {
+     "startOffset": 61,
+     "capacity": 10
+    },
+    {
+     "startOffset": 124,
+     "capacity": 10
+    },
+    {
+     "startOffset": 187,
+     "capacity": 10
+    }
+   ]
+  },
+  {
+   "title": "Iceland: Fire and Ice",
+   "destination": "Iceland",
+   "supplier": "Summit Adventure Tours",
+   "days": 7,
+   "pricePerTravelerCents": 458000,
+   "depositBps": 2500,
+   "balanceDueDays": 60,
+   "commissionBps": 1200,
+   "summary": "The south coast, glacier lagoon and the Golden Circle in a small group.",
+   "description": "Waterfalls, black beaches and a walk on a glacier, with nights in country hotels far from town lights.",
+   "included": "6 nights in country hotels with breakfast\nTransport in a small coach\nGlacier walk with equipment\nBlue Lagoon entry\n3 dinners",
+   "cancellationPolicy": "Free cancellation up to 60 days before departure, less the deposit. From 59 to 30 days before departure 50% of the trip price is kept. Inside 30 days the full price is kept. We recommend travel insurance.",
+   "itinerary": [
+    {
+     "title": "Arrive in Reykjavík",
+     "details": ""
+    },
+    {
+     "title": "Golden Circle",
+     "details": "Þingvellir, Geysir and Gullfoss."
+    },
+    {
+     "title": "South coast",
+     "details": "Seljalandsfoss and Skógafoss."
+    },
+    {
+     "title": "Glacier walk",
+     "details": "Skaftafell."
+    },
+    {
+     "title": "Glacier lagoon",
+     "details": "Jökulsárlón and Diamond Beach."
+    },
+    {
+     "title": "Return west",
+     "details": "Blue Lagoon."
+    },
+    {
+     "title": "Departure",
+     "details": "Transfer to Keflavík airport."
+    }
+   ],
+   "departures": [
+    {
+     "startOffset": 82,
+     "capacity": 14
+    },
+    {
+     "startOffset": 173,
+     "capacity": 14
+    }
+   ]
+  },
+  {
+   "title": "Peru: Inca Trails and Living Culture",
+   "destination": "Peru",
+   "supplier": "Summit Adventure Tours",
+   "days": 9,
+   "pricePerTravelerCents": 476000,
+   "depositBps": 2500,
+   "balanceDueDays": 60,
+   "commissionBps": 1200,
+   "summary": "Cusco, the Sacred Valley and Machu Picchu, with time to adjust to the altitude.",
+   "description": "A gentle start in the Sacred Valley, a day's walk on the Inca Trail into Machu Picchu and two days in Cusco.",
+   "included": "8 nights in small hotels with breakfast\nTrain to Machu Picchu and all permits\nGuide throughout\nA weaving cooperative visit\n4 dinners",
+   "cancellationPolicy": "Free cancellation up to 60 days before departure, less the deposit. From 59 to 30 days before departure 50% of the trip price is kept. Inside 30 days the full price is kept. We recommend travel insurance.",
+   "itinerary": [
+    {
+     "title": "Arrive in Lima",
+     "details": ""
+    },
+    {
+     "title": "Fly to Cusco, Sacred Valley",
+     "details": "Rest day at lower altitude."
+    },
+    {
+     "title": "Pisac and Ollantaytambo",
+     "details": ""
+    },
+    {
+     "title": "Weaving cooperative",
+     "details": "Lunch with a local family."
+    },
+    {
+     "title": "Inca Trail day walk",
+     "details": "Arrive at Machu Picchu through the Sun Gate."
+    },
+    {
+     "title": "Machu Picchu",
+     "details": "Second visit at opening time."
+    },
+    {
+     "title": "Cusco",
+     "details": ""
+    },
+    {
+     "title": "Cusco free day",
+     "details": ""
+    },
+    {
+     "title": "Departure",
+     "details": "Flight to Lima."
+    }
+   ],
+   "departures": [
+    {
+     "startOffset": 103,
+     "capacity": 12
+    },
+    {
+     "startOffset": 208,
+     "capacity": 12
+    }
+   ]
   }
  ]
 }

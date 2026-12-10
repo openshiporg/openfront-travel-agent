@@ -11,6 +11,7 @@ export const Destination = list({
     specialty: text(),
     photo: image({ storage: "my_images" }),
     trips: relationship({ ref: "Trip.destinations", many: true }),
+    journeys: relationship({ ref: "Journey.destination", many: true }),
     ...trackingFields,
   },
 });

@@ -5,6 +5,7 @@ const DOT: Record<string, string> = {
   draft: 'bg-slate-400', sent: 'bg-sky-500', viewed: 'bg-cyan-500', superseded: 'bg-slate-400', declined: 'bg-red-500',
   partially_paid: 'bg-amber-500', paid: 'bg-emerald-500', refunded: 'bg-slate-500', void: 'bg-red-500', open: 'bg-amber-500',
   expected: 'bg-slate-400', invoiced: 'bg-sky-500', received: 'bg-emerald-500', short_paid: 'bg-red-500', written_off: 'bg-slate-500',
+  published: 'bg-emerald-500', archived: 'bg-slate-500', on_sale: 'bg-emerald-500', closed: 'bg-slate-500', departed: 'bg-slate-400',
   quoted: 'bg-slate-400', held: 'bg-amber-500', ticketed: 'bg-green-600', due: 'bg-amber-500',
 }
 

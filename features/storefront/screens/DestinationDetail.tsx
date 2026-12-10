@@ -23,7 +23,7 @@ export async function DestinationDetail({ params }: { params: Promise<{ slug: st
       <section className="space-y-5">
         <div className="space-y-1">
           <p className="text-sm text-slate-600">{placeLine(d)}</p>
-          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">{d.name}</h1>
+          <h1 className="text-4xl  md:text-5xl">{d.name}</h1>
         </div>
         <DestinationPhoto d={d} eager className="aspect-[3/2] w-full rounded-xl md:aspect-[21/9]" />
         <div className="max-w-2xl space-y-4">
@@ -33,7 +33,7 @@ export async function DestinationDetail({ params }: { params: Promise<{ slug: st
       </section>
       {others.length ? (
         <section aria-labelledby="more" className="space-y-6">
-          <h2 id="more" className="text-2xl font-bold tracking-tight">Other destinations</h2>
+          <h2 id="more" className="text-2xl ">Other destinations</h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3">{others.map((o) => <li key={o.slug}><DestinationCard d={o} /></li>)}</ul>
         </section>
       ) : null}

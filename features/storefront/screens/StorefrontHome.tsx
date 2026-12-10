@@ -1,38 +1,98 @@
 import Link from 'next/link'
+import { ArrowRight, Check, Compass, CreditCard, Mail, Map, Star, Ticket, Users } from 'lucide-react'
 import { publicRequest } from '../lib/graphql'
 import { getAgency } from '../lib/agency'
-import { placeLine } from '../lib/format'
-import { DestinationCard, DestinationPhoto, type Destination } from '../components/DestinationCard'
+import type { Destination } from '../components/DestinationCard'
+import { JourneyCard, type JourneyCardData } from '../components/JourneyCard'
+import { TripSearch } from '../components/TripSearch'
+import { NewsletterForm } from '../components/NewsletterForm'
 
 export async function StorefrontHome() {
-  const [{ publicDestinations: destinations }, agency] = await Promise.all([publicRequest<{ publicDestinations: Destination[] }>(`{ publicDestinations }`), getAgency()])
-  const [lead, ...rest] = destinations
+  const [agency, { publicDestinations: destinations, publicJourneys: journeys }] = await Promise.all([
+    getAgency(),
+    publicRequest<{ publicDestinations: Destination[]; publicJourneys: JourneyCardData[] }>(`{ publicDestinations publicJourneys }`),
+  ])
+  const name = agency.name.replace(/\.$/, '')
+  const hero = agency.heroPhoto?.url || destinations.find((d) => d.photo?.url)?.photo?.url
+  const months = [...new Set(journeys.flatMap((j) => j.departureDates.map((d) => String(d).slice(0, 7))))].sort()
+  const places = [...new globalThis.Map(journeys.filter((j) => j.destination).map((j) => [j.destination!.slug, j.destination!])).values()].sort((a, b) => a.name.localeCompare(b.name))
+  const smallest = journeys.length ? Math.min(...journeys.map((j) => j.depositBps > 0 && j.depositBps < 10000 ? j.depositBps : 10000)) : 10000
+  const facts = [
+    { icon: Compass, title: 'Tailor-made trips', text: 'Planned around your dates and budget' },
+    journeys.length ? { icon: Users, title: 'Small-group journeys', text: `${journeys.length} set ${journeys.length === 1 ? 'trip' : 'trips'} with dated departures` } : { icon: Map, title: `${destinations.length} destinations`, text: 'Each one planned by an advisor' },
+    { icon: CreditCard, title: 'Pay online', text: smallest < 10000 ? `Book with a ${smallest / 100}% deposit by card` : 'Deposits and balances by card' },
+    { icon: Ticket, title: 'Your trip in one place', text: 'Itinerary, invoices and payments' },
+  ]
   return (
-    <div className="space-y-14">
-      <section className="max-w-2xl space-y-4">
-        <h1 className="text-4xl font-bold tracking-tight text-slate-900 md:text-5xl">Plan a trip with {agency.name || 'an advisor'}</h1>
-        <p className="text-base text-slate-700">Tell us where you want to go and when. An advisor writes back with trip options and prices. You pick one, pay the deposit online, and follow your itinerary and balance on one page.</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link href="/inquiry" className="cta">Plan a trip</Link>
-          <Link href="/lookup" className="link inline-flex min-h-11 items-center text-sm font-medium">Find my booking</Link>
-        </div>
+    <div className="bleed">
+      <section className="hero" aria-labelledby="hero-title">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {hero ? <img src={hero} alt="" fetchPriority="high" /> : null}
+        <div className="wrap"><div className="inner">
+          {agency.tagline ? <p className="eyebrow">{agency.tagline}</p> : null}
+          <h1 id="hero-title">{agency.heroTitle || agency.name}</h1>
+          {agency.heroText ? <p className="lede">{agency.heroText}</p> : null}
+          <div className="actions on-dark">
+            <Link href="/inquiry" className="btn btn-gold"><Compass aria-hidden />Plan your journey</Link>
+            {journeys.length ? <Link href="/journeys" className="btn btn-ghost"><Map aria-hidden />Browse journeys</Link> : null}
+          </div>
+        </div></div>
       </section>
 
-      {lead ? (
-        <section aria-labelledby="where" className="space-y-6">
-          <h2 id="where" className="text-2xl font-bold tracking-tight">Where we plan trips</h2>
-          <div className="grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-center md:gap-8">
-            <Link href={`/destinations/${lead.slug}`}><DestinationPhoto d={lead} eager className="aspect-[3/2] w-full rounded-xl" /></Link>
-            <div className="space-y-2">
-              <p className="text-sm text-slate-600">{placeLine(lead)}</p>
-              <h3 className="text-3xl font-bold tracking-tight"><Link href={`/destinations/${lead.slug}`} className="inline-flex min-h-11 items-center hover:underline">{lead.name}</Link></h3>
-              <p className="pt-2"><Link href={`/inquiry?destination=${encodeURIComponent(lead.name)}`} className="cta">Plan a trip to {lead.name}</Link></p>
+      <TripSearch destinations={destinations.map((d) => ({ slug: d.slug, name: d.name }))} journeyPlaces={places} months={months} />
+
+      <div className="wrap"><ul className="facts">{facts.map((f) => <li key={f.title}><f.icon aria-hidden /><h3>{f.title}</h3><p>{f.text}</p></li>)}</ul></div>
+
+      {destinations.length ? (
+        <section className="band-white section" aria-labelledby="places">
+          <div className="wrap">
+            <div className="section-head">
+              <div><h2 id="places">Explore our favorite destinations</h2><p>Places {name} advisors know first-hand.</p></div>
+              <Link href="/destinations" className="more-link">View all destinations<ArrowRight aria-hidden /></Link>
             </div>
+            <ul className="tiles">{destinations.slice(0, 5).map((d) => (
+              <li key={d.slug}><Link href={`/destinations/${d.slug}`} className="tile">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {d.photo?.url ? <img src={d.photo.url} alt="" loading="lazy" /> : null}
+                <span className="txt"><span><span className="name serif">{d.name}</span>{d.specialty ? <span className="sub">{d.specialty}</span> : null}</span><ArrowRight aria-hidden /></span>
+              </Link></li>))}</ul>
           </div>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4">{rest.map((d) => <li key={d.slug}><DestinationCard d={d} /></li>)}</ul>
-          <p className="text-sm text-slate-700">Going somewhere else? <Link href="/inquiry" className="link inline-flex min-h-11 items-center font-medium">Tell us where</Link> and an advisor will plan it.</p>
-        </section>
-      ) : <p className="text-sm text-slate-700">No destinations are listed yet. <Link href="/inquiry" className="link inline-flex min-h-11 items-center font-medium">Tell us where you want to go</Link>.</p>}
+        </section>) : null}
+
+      {journeys.length ? (
+        <section className="journeys-band" aria-labelledby="journeys">
+          <div className="wrap journeys-grid">
+            <div className="journeys-intro">
+              <p className="eyebrow">Set departures</p>
+              <h2 id="journeys" className="mt-2">Signature journeys</h2>
+              <p className="text">Itineraries we run on fixed dates in small groups. Choose a departure, add your travelers and pay online.</p>
+              <Link href="/journeys" className="btn btn-plum">Explore all trips<ArrowRight aria-hidden /></Link>
+            </div>
+            <ul className="cards">{journeys.slice(0, 3).map((j) => <li key={j.slug}><JourneyCard j={j} /></li>)}</ul>
+          </div>
+        </section>) : null}
+
+      {agency.testimonialQuote || agency.reasons.length ? (
+        <section className="quote-band on-dark" aria-label={`Why travel with ${name}`}>
+          <div className={`wrap quote-grid ${agency.testimonialPhoto?.url && agency.testimonialQuote ? '' : 'no-face'}`}>
+            {agency.testimonialQuote ? (
+              <blockquote><span className="mark" aria-hidden>“</span><div>
+                <q>{agency.testimonialQuote}</q>
+                <p className="by"><span>— {agency.testimonialAuthor}</span>{agency.testimonialStars ? <span className="stars" role="img" aria-label={`${agency.testimonialStars} out of 5 stars`}>{Array.from({ length: agency.testimonialStars }, (_, n) => <Star key={n} aria-hidden />)}</span> : null}</p>
+              </div></blockquote>) : null}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {agency.testimonialPhoto?.url && agency.testimonialQuote ? <img className="face" src={agency.testimonialPhoto.url} alt="" loading="lazy" /> : null}
+            {agency.reasons.length ? (
+              <div className="why"><h2>Why travel with {name}?</h2><ul>{agency.reasons.map((r) => <li key={r}><Check aria-hidden />{r}</li>)}</ul></div>) : null}
+          </div>
+        </section>) : null}
+
+      <section className="news" aria-labelledby="news">
+        <div className="wrap"><div className="news-grid">
+          <div><h2 id="news"><Mail aria-hidden />Get travel inspiration</h2><p className="text">New journeys and departure dates from {name}, by email.</p></div>
+          <NewsletterForm />
+        </div></div>
+      </section>
     </div>
   )
 }

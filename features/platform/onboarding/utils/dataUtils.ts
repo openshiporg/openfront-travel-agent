@@ -7,6 +7,7 @@ export function getItemsFromJsonData(data: any, section: string): string[] {
     case 'advisors': return (data.advisors || []).map((a: any) => a.name);
     case 'suppliers': return (data.suppliers || []).map((a: any) => a.name);
     case 'destinations': return (data.destinations || []).map((a: any) => a.name);
+    case 'journeys': return (data.journeys || []).map((a: any) => a.title);
     case 'clients': return (data.clients || []).map((a: any) => a.name);
     case 'inquiries': return (data.inquiries || []).map((a: any) => a.name);
     case 'trips': return (data.trips || []).map((a: any) => a.title);
@@ -23,6 +24,7 @@ export function getSeedForTemplate(template: 'full' | 'minimal', seed: any) {
     advisors: seed.advisors.slice(0, 1),
     suppliers: seed.suppliers.slice(0, 1),
     destinations: seed.destinations.slice(0, 1),
+    journeys: (seed.journeys || []).filter((j: any) => j.destination === seed.destinations[0].name).slice(0, 1),
     clients: [first],
     inquiries: [],
     trips: [{ title: 'First proposal' }],

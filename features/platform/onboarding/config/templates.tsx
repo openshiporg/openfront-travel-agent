@@ -5,6 +5,7 @@ export const SECTION_DEFINITIONS = [
   { key: 'advisors', label: 'Advisors' },
   { key: 'suppliers', label: 'Suppliers' },
   { key: 'destinations', label: 'Destinations' },
+  { key: 'journeys', label: 'Journeys' },
   { key: 'clients', label: 'Clients' },
   { key: 'inquiries', label: 'Inquiries' },
   { key: 'trips', label: 'Trips' },
@@ -12,6 +13,6 @@ export const SECTION_DEFINITIONS = [
 ] as const;
 
 export const TRAVEL_TEMPLATES = {
-  full: { name: 'Full agency', description: 'Advisors, suppliers, clients, inquiries and nine trips across every status.', icon: <Building2 className="h-5 w-5" /> },
+  full: { name: 'Full agency', description: 'Advisors, suppliers, six bookable journeys, clients, inquiries and nine trips across every status.', icon: <Building2 className="h-5 w-5" /> },
   minimal: { name: 'Minimal', description: 'One advisor, one supplier, one client and one trip with a proposal.', icon: <Package className="h-5 w-5" /> },
 } as const;

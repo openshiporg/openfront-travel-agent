@@ -7,6 +7,9 @@ import { Traveler } from "./Traveler";
 import { Inquiry } from "./Inquiry";
 import { Destination } from "./Destination";
 import { Trip } from "./Trip";
+import { Journey } from "./Journey";
+import { JourneyDeparture } from "./JourneyDeparture";
+import { Subscriber } from "./Subscriber";
 import { Proposal } from "./Proposal";
 import { ProposalOption } from "./ProposalOption";
 import { ProposalItem } from "./ProposalItem";
@@ -39,7 +42,7 @@ import { PaymentWebhookEvent } from "./PaymentWebhookEvent";
 import { IdempotencyKey } from "./IdempotencyKey";
 import { ManagerApproval } from "./ManagerApproval";
 const rawModels = {
-User,Role,OAuthApp,OAuthToken,Client,Traveler,Inquiry,Destination,Trip,Proposal,ProposalOption,ProposalItem,TripComponent,ItineraryDay,ItineraryItem,Supplier,SupplierContact,ClientInvoice,ClientInvoiceLine,TripParty,TripRoom,InsuranceOffer,PaymentSchedule,ClientFundsEntry,SupplierPayment,CommissionReceipt,CommissionAllocation,AdvisorCommissionLedger,Document,Task,AgencySettings,AuditEvent,PaymentProvider,PaymentCollection,PaymentSession,Payment,Refund,PaymentWebhookEvent,IdempotencyKey,ManagerApproval
+User,Role,OAuthApp,OAuthToken,Client,Traveler,Inquiry,Destination,Trip,Journey,JourneyDeparture,Subscriber,Proposal,ProposalOption,ProposalItem,TripComponent,ItineraryDay,ItineraryItem,Supplier,SupplierContact,ClientInvoice,ClientInvoiceLine,TripParty,TripRoom,InsuranceOffer,PaymentSchedule,ClientFundsEntry,SupplierPayment,CommissionReceipt,CommissionAllocation,AdvisorCommissionLedger,Document,Task,AgencySettings,AuditEvent,PaymentProvider,PaymentCollection,PaymentSession,Payment,Refund,PaymentWebhookEvent,IdempotencyKey,ManagerApproval
 };
 // Sidebar visibility follows the role: a list whose query access denies the session is hidden from navigation
 // (Keystone evaluates ui.isHidden per session in admin meta). Explicit isHidden settings are kept.

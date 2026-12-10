@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   reactCompiler: true,
   serverExternalPackages: ['graphql'],
+  // Photos for journeys and the home page are uploaded through a server action (5 MB limit, checked there).
+  experimental: { serverActions: { bodySizeLimit: '6mb' } },
   // Workaround since we diverged from Keystone reltionship and document views
   // typescript: {
   //   ignoreBuildErrors: true,

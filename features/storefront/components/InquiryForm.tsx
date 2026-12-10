@@ -11,12 +11,12 @@ import { submitInquiryAction } from '../actions'
 
 const TYPES: [string, string][] = [['family', 'Family'], ['honeymoon', 'Honeymoon'], ['group', 'Group'], ['corporate', 'Corporate'], ['cruise', 'Cruise'], ['adventure', 'Adventure']]
 
-export function InquiryForm({ destination = '', travelers = 2 }: { destination?: string; travelers?: number }) {
+export function InquiryForm({ destination = '', travelers = 2, from: firstDay = '' }: { destination?: string; travelers?: number; from?: string }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
   const [tripType, setTripType] = useState('family')
-  const [from, setFrom] = useState('')
+  const [from, setFrom] = useState(firstDay)
   const today = new Date().toISOString().slice(0, 10)
   if (sent) return (
     <div role="status" className="space-y-3 border-t border-slate-200 pt-5">

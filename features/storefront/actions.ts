@@ -11,6 +11,12 @@ async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
 export async function submitInquiryAction(input: Record<string, unknown>) {
   return run(async () => (await publicRequest(`mutation($input: TravelJSON!) { submitInquiry(input: $input) }`, { input })).submitInquiry)
 }
+export async function bookJourneyAction(input: Record<string, unknown>) {
+  return run(async () => (await publicRequest(`mutation($input: TravelJSON!) { bookJourney(input: $input) }`, { input })).bookJourney as { invoiceToken: string; invoiceNumber: string; tripNumber: string; dueNowCents: number })
+}
+export async function subscribeAction(email: string) {
+  return run(async () => (await publicRequest(`mutation($email: String!) { subscribeNewsletter(email: $email) }`, { email })).subscribeNewsletter)
+}
 export async function viewTripPortalAction(token: string) {
   return run(async () => (await publicRequest(`query($token: String!) { viewTripPortal(token: $token) }`, { token })).viewTripPortal)
 }

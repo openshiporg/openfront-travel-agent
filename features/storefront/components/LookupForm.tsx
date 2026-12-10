@@ -25,7 +25,7 @@ export function LookupForm() {
       </form>
       {trip ? (
         <section aria-live="polite" className="space-y-3 border-t border-slate-200 pt-6">
-          <h2 className="text-xl font-bold tracking-tight">{trip.title}</h2>
+          <h2 className="text-xl ">{trip.title}</h2>
           <p className="text-sm text-slate-700">{[`Trip code ${trip.tripNumber}`, when, words(trip.status)].filter(Boolean).join(' · ')}</p>
           {trip.invoices.length ? (
             <ul className="divide-y divide-slate-200 border-y border-slate-200 text-sm">

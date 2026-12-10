@@ -19,17 +19,17 @@ import {assertMove} from '../lib/stateMachines';
 import {mailInquiryReceived,mailProposal,mailInvoice,mailRefund} from '../lib/client-mail';
 import {matchScheduleRows,settleScheduleRows,releaseScheduleRows} from '../lib/trip-planning';
 import {assertInquiryMove,requiredText,assertClaimable,OPEN_COMMISSION,advisorOwed,assertPayout,componentEntry,tripCancelPlan} from '../lib/agency-workflow';
-const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
+export const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const SUPPLIER_KINDS=['hotel','cruise_line','tour_operator','dmc','airline','consolidator','insurer','transfer'];
-const code=(prefix:string)=>`${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`;
+export const code=(prefix:string)=>`${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`;
 export async function lockTransactionKey(tx:any,key:string){await tx.$queryRaw`SELECT true AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${key},0))) AS acquired`;}
 function authorize(context:any,permission:Permission){if(!permissions[permission]({session:context.session}))throw new Error('Not authorized');}
-async function audit(tx:any,context:any,action:string,list:string,id:string,before:any,after:any){await tx.auditEvent.create({data:{actorId:context.session?.itemId||null,action,targetList:list,targetId:id,before:before?JSON.parse(JSON.stringify(before)):undefined,after:after?JSON.parse(JSON.stringify(after)):undefined,requestId:randomBytes(12).toString('hex')}});}
+export async function audit(tx:any,context:any,action:string,list:string,id:string,before:any,after:any){await tx.auditEvent.create({data:{actorId:context.session?.itemId||null,action,targetList:list,targetId:id,before:before?JSON.parse(JSON.stringify(before)):undefined,after:after?JSON.parse(JSON.stringify(after)):undefined,requestId:randomBytes(12).toString('hex')}});}
 /** A refusal written for the client on the public pages (Yoga masks plain Errors as "Unexpected error."). */
-const refuse=(message:string)=>new GraphQLError(message,{extensions:{code:'KS_USER_INPUT_ERROR'}});
+export const refuse=(message:string)=>new GraphQLError(message,{extensions:{code:'KS_USER_INPUT_ERROR'}});
 /** Operator rule violations are written for the advisor; tag them so the dashboard shows them (database/driver text is still filtered client-side). */
 async function userFacing(run:()=>Promise<any>):Promise<any>{try{return await run();}catch(e:any){const refusal=constraintRefusal(e);if(refusal)throw new GraphQLError(refusal.message,{extensions:{code:refusal.code}});if(e instanceof GraphQLError)throw e;throw new GraphQLError(String(e?.message||'Request failed'),{extensions:{code:'KS_USER_INPUT_ERROR'}});}}
-async function command(context:any,operation:string,input:any,permission:Permission,run:(tx:any)=>Promise<any>){
+export async function command(context:any,operation:string,input:any,permission:Permission,run:(tx:any)=>Promise<any>){
  return userFacing(async()=>{authorize(context,permission);if(!input?.idempotencyKey?.trim())throw new Error('Idempotency key required');return guardKeystonePrismaResults(context.prisma as any).$transaction(async(tx:any)=>{
   await lockTransactionKey(tx,`travel-idempotency:${input.idempotencyKey}`);
   const {attempt,replay}=await getOrCreateIdempotencyAttempt(tx,{key:input.idempotencyKey,requestPath:operation,requestParams:{...input,actorId:context.session.itemId}});
@@ -56,7 +56,7 @@ async function partyTravelerIds(tx:any,t:any,raw:any,exceptPartyId?:string){
  const found=await tx.traveler.findMany({where:{id:{in:ids},trips:{some:{id:t.id}}},select:{id:true}});if(found.length!==ids.length)throw new Error('Traveler is not on this trip');
  const other=await tx.tripParty.findFirst({where:{tripId:t.id,...(exceptPartyId?{NOT:{id:exceptPartyId}}:{}),travelers:{some:{id:{in:ids}}}},select:{name:true}});if(other)throw new Error(`A traveler is already in the party "${other.name}"`);
  return ids;}
-async function createInvoice(tx:any,context:any,t:any,lines:any[],dueAt?:any,fixedToken?:string,partyId?:string|null){
+export async function createInvoice(tx:any,context:any,t:any,lines:any[],dueAt?:any,fixedToken?:string,partyId?:string|null){
  if(!lines?.length)throw new Error('Invoice lines required');let total=0;
  for(const l of lines){if(!['planning_fee','component_deposit','component_final','insurance'].includes(l.kind))throw new Error('Choose a line kind: planning fee, component deposit, component final or insurance');integerMoney(l.amountCents);total+=l.amountCents;}integerMoney(total);const token=fixedToken||randomBytes(32).toString('base64url');
  const collection=await tx.paymentCollection.create({data:{amount:total,currencyCode:t.currencyCode}});
@@ -643,7 +643,7 @@ export async function acceptProposal(_root:any,{token,optionId,name,idempotencyK
 export async function viewItinerary(_root:any,{token}:any,context:any){if(!token||token.length<32)throw refuse('Itinerary not found');const t=await context.prisma.trip.findFirst({where:{itineraryToken:hash(token)},select:{tripNumber:true,title:true,startDate:true,endDate:true,days:{orderBy:{date:'asc'},select:{date:true,title:true,items:{orderBy:{sort:'asc'},select:{title:true,time:true,location:true,notes:true}}}}}});if(!t)throw refuse('Itinerary not found');return t;}
 const stripeProvider={id:'stripe-test',code:'pp_stripe',createPaymentFunction:'stripe',getPaymentStatusFunction:'stripe',capturePaymentFunction:'stripe',refundPaymentFunction:'stripe',generatePaymentLinkFunction:'stripe',handleWebhookFunction:'stripe',credentials:{}};
 /** Signed trip link "t.<tripId>.<signature>": handed to a client who proved who they are (email + booking code, or their own invoice link). Nothing is stored, so it is the same link every time. */
-function signedTripToken(tripId:string){const secret=process.env.SESSION_SECRET;if(!secret)return null;return `t.${tripId}.${createHmac('sha256',secret).update(`trip-portal:${tripId}`).digest('base64url')}`;}
+export function signedTripToken(tripId:string){const secret=process.env.SESSION_SECRET;if(!secret)return null;return `t.${tripId}.${createHmac('sha256',secret).update(`trip-portal:${tripId}`).digest('base64url')}`;}
 function tripIdFromSignedToken(token:string){const m=/^t\.([a-z0-9]{20,40})\.([A-Za-z0-9_-]{43})$/.exec(token);if(!m)return null;const good=signedTripToken(m[1]);if(!good)return null;const a=Buffer.from(good),b=Buffer.from(token);return a.length===b.length&&timingSafeEqual(a,b)?m[1]:null;}
 /** Trip share token (itinerary link), a sent/viewed/accepted proposal token, or a signed trip link; each opens the client portal. */
 async function tripByPortalToken(db:any,token:string){
@@ -716,7 +716,11 @@ async function destinationsWithPhoto(context:any,where:any){
 export async function publicDestinations(_root:any,_args:any,context:any){return destinationsWithPhoto(context,{});}
 export async function publicDestination(_root:any,{slug}:any,context:any){if(!/^[a-z0-9-]{1,80}$/.test(slug||''))return null;return (await destinationsWithPhoto(context,{slug}))[0]||null;}
 /** What the agency publishes about itself: its name and how to reach it. */
-export async function publicAgency(_root:any,_args:any,context:any){const a=await context.prisma.agencySettings.findFirst({select:{name:true,address:true,email:true,phone:true}});return {name:a?.name||'',address:a?.address||'',email:a?.email||'',phone:a?.phone||''};}
+export async function publicAgency(_root:any,_args:any,context:any){
+ const a=await context.prisma.agencySettings.findFirst({select:{id:true,name:true,address:true,email:true,phone:true,tagline:true,heroTitle:true,heroText:true,testimonialQuote:true,testimonialAuthor:true,testimonialStars:true,reasons:true}});
+ const photos:any=a?(await context.sudo().query.AgencySettings.findMany({where:{id:{equals:a.id}},take:1,query:'heroPhoto { url width height } testimonialPhoto { url width height }'}).catch(()=>[]))[0]:null;
+ return {name:a?.name||'',address:a?.address||'',email:a?.email||'',phone:a?.phone||'',tagline:a?.tagline||'',heroTitle:a?.heroTitle||'',heroText:a?.heroText||'',heroPhoto:photos?.heroPhoto||null,testimonialQuote:a?.testimonialQuote||'',testimonialAuthor:a?.testimonialAuthor||'',testimonialStars:a?.testimonialStars||0,testimonialPhoto:photos?.testimonialPhoto||null,reasons:String(a?.reasons||'').split(/\r?\n/).map((r:string)=>r.trim()).filter(Boolean).slice(0,6)};
+}
 const INVOICE_VIEW={number:true,status:true,tripId:true,partyId:true,totalCents:true,collectedCents:true,currencyCode:true,dueAt:true,trip:{select:{title:true,tripNumber:true,status:true}},lines:{select:{description:true,amountCents:true,kind:true}},payments:{select:{refundedAmount:true}}};
 export async function viewInvoice(_root:any,{token}:any,context:any){
  if(!token||token.length<32)throw refuse('Invoice not found');

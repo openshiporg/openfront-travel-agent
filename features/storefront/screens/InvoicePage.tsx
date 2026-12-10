@@ -15,7 +15,7 @@ export async function InvoicePage({ params, searchParams }: { params: Promise<{ 
   return (
     <div className="max-w-2xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">Invoice {i.number}</h1>
+        <h1 className="text-3xl ">Invoice {i.number}</h1>
         <p className="text-sm text-slate-700">{[i.trip.title, `Trip code ${i.trip.tripNumber}`, i.dueAt ? `Due ${date(i.dueAt)}` : ''].filter(Boolean).join(' · ')}</p>
       </div>
       <ul className="divide-y divide-slate-200 border-y border-slate-200">

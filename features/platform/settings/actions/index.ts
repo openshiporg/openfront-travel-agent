@@ -3,6 +3,23 @@
 import { revalidatePath } from 'next/cache'
 import { keystoneClient } from '@/features/dashboard/lib/keystoneClient'
 
+export type SiteInput = { tagline: string; heroTitle: string; heroText: string; testimonialQuote: string; testimonialAuthor: string; testimonialStars: number; reasons: string }
+
+/** Saves the words on the public home page. An empty field leaves that part off the page. */
+export async function saveSiteCopy(id: string, input: SiteInput): Promise<{ success: true } | { success: false; error: string }> {
+  const limits: [keyof SiteInput, string, number][] = [['tagline', 'Line above the heading', 60], ['heroTitle', 'Heading', 90], ['heroText', 'Text under the heading', 240], ['testimonialQuote', 'Client quote', 320], ['testimonialAuthor', 'Client name', 60], ['reasons', 'Reasons', 500]]
+  for (const [k, label, max] of limits) if (String(input[k] ?? '').trim().length > max) return { success: false, error: `${label} must be ${max} characters or fewer` }
+  if (!Number.isInteger(input.testimonialStars) || input.testimonialStars < 0 || input.testimonialStars > 5) return { success: false, error: 'Stars must be 0 to 5' }
+  if (input.testimonialQuote.trim() && !input.testimonialAuthor.trim()) return { success: false, error: 'Add the name of the client who said it' }
+  const res = await keystoneClient(
+    `mutation($id: ID!, $data: AgencySettingsUpdateInput!) { updateAgencySettings(where: { id: $id }, data: $data) { id } }`,
+    { id, data: { tagline: input.tagline.trim(), heroTitle: input.heroTitle.trim(), heroText: input.heroText.trim(), testimonialQuote: input.testimonialQuote.trim(), testimonialAuthor: input.testimonialAuthor.trim(), testimonialStars: input.testimonialStars, reasons: input.reasons.split(/\r?\n/).map((r) => r.trim()).filter(Boolean).slice(0, 6).join('\n') } }
+  )
+  if (!res.success) return { success: false, error: res.error }
+  revalidatePath('/', 'layout')
+  return { success: true }
+}
+
 export type AgencyInput = { name: string; address: string; email: string; phone: string; defaultPlanningFeeCents: number; refundApprovalThresholdCents: number; hostAgencySplitBps: number }
 
 /** Saves the agency's own details and money defaults. Only people who may manage settings can save. */

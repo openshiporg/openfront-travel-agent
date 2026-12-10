@@ -1276,6 +1276,8 @@ type Destination {
   photo: ImageFieldOutput
   trips(where: TripWhereInput! = {}, orderBy: [TripOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: TripWhereUniqueInput): [Trip!]
   tripsCount(where: TripWhereInput! = {}): Int
+  journeys(where: JourneyWhereInput! = {}, orderBy: [JourneyOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: JourneyWhereUniqueInput): [Journey!]
+  journeysCount(where: JourneyWhereInput! = {}): Int
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -1310,8 +1312,15 @@ input DestinationWhereInput {
   country: StringFilter
   specialty: StringFilter
   trips: TripManyRelationFilter
+  journeys: JourneyManyRelationFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
+}
+
+input JourneyManyRelationFilter {
+  every: JourneyWhereInput
+  some: JourneyWhereInput
+  none: JourneyWhereInput
 }
 
 input DestinationOrderByInput {
@@ -1331,6 +1340,7 @@ input DestinationUpdateInput {
   specialty: String
   photo: ImageFieldInput
   trips: TripRelateToManyForUpdateInput
+  journeys: JourneyRelateToManyForUpdateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -1341,6 +1351,13 @@ input ImageFieldInput {
 
 """The `Upload` scalar type represents a file upload."""
 scalar Upload
+
+input JourneyRelateToManyForUpdateInput {
+  disconnect: [JourneyWhereUniqueInput!]
+  set: [JourneyWhereUniqueInput!]
+  create: [JourneyCreateInput!]
+  connect: [JourneyWhereUniqueInput!]
+}
 
 input DestinationUpdateArgs {
   where: DestinationWhereUniqueInput!
@@ -1354,8 +1371,14 @@ input DestinationCreateInput {
   specialty: String
   photo: ImageFieldInput
   trips: TripRelateToManyForCreateInput
+  journeys: JourneyRelateToManyForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
+}
+
+input JourneyRelateToManyForCreateInput {
+  create: [JourneyCreateInput!]
+  connect: [JourneyWhereUniqueInput!]
 }
 
 type Trip {
@@ -1372,6 +1395,7 @@ type Trip {
   inquiry: Inquiry
   destinations(where: DestinationWhereInput! = {}, orderBy: [DestinationOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: DestinationWhereUniqueInput): [Destination!]
   destinationsCount(where: DestinationWhereInput! = {}): Int
+  departure: JourneyDeparture
   status: TripStatusType
   cancelReason: String
   cancelledAt: DateTime
@@ -1440,6 +1464,7 @@ input TripWhereInput {
   advisor: UserWhereInput
   inquiry: InquiryWhereInput
   destinations: DestinationManyRelationFilter
+  departure: JourneyDepartureWhereInput
   status: TripStatusTypeNullableFilter
   cancelReason: StringFilter
   cancelledAt: DateTimeNullableFilter
@@ -1530,6 +1555,7 @@ input TripUpdateInput {
   advisor: UserRelateToOneForUpdateInput
   inquiry: InquiryRelateToOneForUpdateInput
   destinations: DestinationRelateToManyForUpdateInput
+  departure: JourneyDepartureRelateToOneForUpdateInput
   status: TripStatusType
   cancelReason: String
   cancelledAt: DateTime
@@ -1562,6 +1588,12 @@ input DestinationRelateToManyForUpdateInput {
   set: [DestinationWhereUniqueInput!]
   create: [DestinationCreateInput!]
   connect: [DestinationWhereUniqueInput!]
+}
+
+input JourneyDepartureRelateToOneForUpdateInput {
+  create: JourneyDepartureCreateInput
+  connect: JourneyDepartureWhereUniqueInput
+  disconnect: Boolean
 }
 
 input ProposalRelateToManyForUpdateInput {
@@ -1614,6 +1646,7 @@ input TripCreateInput {
   advisor: UserRelateToOneForCreateInput
   inquiry: InquiryRelateToOneForCreateInput
   destinations: DestinationRelateToManyForCreateInput
+  departure: JourneyDepartureRelateToOneForCreateInput
   status: TripStatusType
   cancelReason: String
   cancelledAt: DateTime
@@ -1645,6 +1678,11 @@ input DestinationRelateToManyForCreateInput {
   connect: [DestinationWhereUniqueInput!]
 }
 
+input JourneyDepartureRelateToOneForCreateInput {
+  create: JourneyDepartureCreateInput
+  connect: JourneyDepartureWhereUniqueInput
+}
+
 input ProposalRelateToManyForCreateInput {
   create: [ProposalCreateInput!]
   connect: [ProposalWhereUniqueInput!]
@@ -1668,6 +1706,326 @@ input PaymentScheduleRelateToManyForCreateInput {
 input ClientFundsEntryRelateToManyForCreateInput {
   create: [ClientFundsEntryCreateInput!]
   connect: [ClientFundsEntryWhereUniqueInput!]
+}
+
+type Journey {
+  id: ID!
+  title: String
+  slug: String
+  summary: String
+  description: String
+  included: String
+  cancellationPolicy: String
+  days: Int
+  itinerary: JSON
+  pricePerTravelerCents: Int
+  depositBps: Int
+  balanceDueDays: Int
+  commissionBps: Int
+  photo: ImageFieldOutput
+  destination: Destination
+  supplier: Supplier
+  advisor: User
+  departures(where: JourneyDepartureWhereInput! = {}, orderBy: [JourneyDepartureOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: JourneyDepartureWhereUniqueInput): [JourneyDeparture!]
+  departuresCount(where: JourneyDepartureWhereInput! = {}): Int
+  status: JourneyStatusType
+  currencyCode: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+enum JourneyStatusType {
+  draft
+  published
+  archived
+}
+
+input JourneyWhereUniqueInput {
+  id: ID
+  slug: String
+}
+
+input JourneyWhereInput {
+  AND: [JourneyWhereInput!]
+  OR: [JourneyWhereInput!]
+  NOT: [JourneyWhereInput!]
+  id: IDFilter
+  title: StringFilter
+  slug: StringFilter
+  summary: StringFilter
+  description: StringFilter
+  included: StringFilter
+  cancellationPolicy: StringFilter
+  days: IntNullableFilter
+  pricePerTravelerCents: IntNullableFilter
+  depositBps: IntNullableFilter
+  balanceDueDays: IntNullableFilter
+  commissionBps: IntNullableFilter
+  destination: DestinationWhereInput
+  supplier: SupplierWhereInput
+  advisor: UserWhereInput
+  departures: JourneyDepartureManyRelationFilter
+  status: JourneyStatusTypeNullableFilter
+  currencyCode: StringFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input JourneyDepartureManyRelationFilter {
+  every: JourneyDepartureWhereInput
+  some: JourneyDepartureWhereInput
+  none: JourneyDepartureWhereInput
+}
+
+input JourneyStatusTypeNullableFilter {
+  equals: JourneyStatusType
+  in: [JourneyStatusType!]
+  notIn: [JourneyStatusType!]
+  not: JourneyStatusTypeNullableFilter
+}
+
+input JourneyOrderByInput {
+  id: OrderDirection
+  title: OrderDirection
+  slug: OrderDirection
+  summary: OrderDirection
+  description: OrderDirection
+  included: OrderDirection
+  cancellationPolicy: OrderDirection
+  days: OrderDirection
+  pricePerTravelerCents: OrderDirection
+  depositBps: OrderDirection
+  balanceDueDays: OrderDirection
+  commissionBps: OrderDirection
+  status: OrderDirection
+  currencyCode: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input JourneyUpdateInput {
+  title: String
+  slug: String
+  summary: String
+  description: String
+  included: String
+  cancellationPolicy: String
+  days: Int
+  itinerary: JSON
+  pricePerTravelerCents: Int
+  depositBps: Int
+  balanceDueDays: Int
+  commissionBps: Int
+  photo: ImageFieldInput
+  destination: DestinationRelateToOneForUpdateInput
+  supplier: SupplierRelateToOneForUpdateInput
+  advisor: UserRelateToOneForUpdateInput
+  departures: JourneyDepartureRelateToManyForUpdateInput
+  status: JourneyStatusType
+  currencyCode: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input DestinationRelateToOneForUpdateInput {
+  create: DestinationCreateInput
+  connect: DestinationWhereUniqueInput
+  disconnect: Boolean
+}
+
+input SupplierRelateToOneForUpdateInput {
+  create: SupplierCreateInput
+  connect: SupplierWhereUniqueInput
+  disconnect: Boolean
+}
+
+input JourneyDepartureRelateToManyForUpdateInput {
+  disconnect: [JourneyDepartureWhereUniqueInput!]
+  set: [JourneyDepartureWhereUniqueInput!]
+  create: [JourneyDepartureCreateInput!]
+  connect: [JourneyDepartureWhereUniqueInput!]
+}
+
+input JourneyUpdateArgs {
+  where: JourneyWhereUniqueInput!
+  data: JourneyUpdateInput!
+}
+
+input JourneyCreateInput {
+  title: String
+  slug: String
+  summary: String
+  description: String
+  included: String
+  cancellationPolicy: String
+  days: Int
+  itinerary: JSON
+  pricePerTravelerCents: Int
+  depositBps: Int
+  balanceDueDays: Int
+  commissionBps: Int
+  photo: ImageFieldInput
+  destination: DestinationRelateToOneForCreateInput
+  supplier: SupplierRelateToOneForCreateInput
+  advisor: UserRelateToOneForCreateInput
+  departures: JourneyDepartureRelateToManyForCreateInput
+  status: JourneyStatusType
+  currencyCode: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input DestinationRelateToOneForCreateInput {
+  create: DestinationCreateInput
+  connect: DestinationWhereUniqueInput
+}
+
+input SupplierRelateToOneForCreateInput {
+  create: SupplierCreateInput
+  connect: SupplierWhereUniqueInput
+}
+
+input JourneyDepartureRelateToManyForCreateInput {
+  create: [JourneyDepartureCreateInput!]
+  connect: [JourneyDepartureWhereUniqueInput!]
+}
+
+type JourneyDeparture {
+  id: ID!
+  journey: Journey
+  startDate: DateTime
+  capacity: Int
+  status: JourneyDepartureStatusType
+  trips(where: TripWhereInput! = {}, orderBy: [TripOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: TripWhereUniqueInput): [Trip!]
+  tripsCount(where: TripWhereInput! = {}): Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+enum JourneyDepartureStatusType {
+  open
+  closed
+}
+
+input JourneyDepartureWhereUniqueInput {
+  id: ID
+}
+
+input JourneyDepartureWhereInput {
+  AND: [JourneyDepartureWhereInput!]
+  OR: [JourneyDepartureWhereInput!]
+  NOT: [JourneyDepartureWhereInput!]
+  id: IDFilter
+  journey: JourneyWhereInput
+  startDate: DateTimeFilter
+  capacity: IntNullableFilter
+  status: JourneyDepartureStatusTypeNullableFilter
+  trips: TripManyRelationFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input JourneyDepartureStatusTypeNullableFilter {
+  equals: JourneyDepartureStatusType
+  in: [JourneyDepartureStatusType!]
+  notIn: [JourneyDepartureStatusType!]
+  not: JourneyDepartureStatusTypeNullableFilter
+}
+
+input JourneyDepartureOrderByInput {
+  id: OrderDirection
+  startDate: OrderDirection
+  capacity: OrderDirection
+  status: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input JourneyDepartureUpdateInput {
+  journey: JourneyRelateToOneForUpdateInput
+  startDate: DateTime
+  capacity: Int
+  status: JourneyDepartureStatusType
+  trips: TripRelateToManyForUpdateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input JourneyRelateToOneForUpdateInput {
+  create: JourneyCreateInput
+  connect: JourneyWhereUniqueInput
+  disconnect: Boolean
+}
+
+input JourneyDepartureUpdateArgs {
+  where: JourneyDepartureWhereUniqueInput!
+  data: JourneyDepartureUpdateInput!
+}
+
+input JourneyDepartureCreateInput {
+  journey: JourneyRelateToOneForCreateInput
+  startDate: DateTime
+  capacity: Int
+  status: JourneyDepartureStatusType
+  trips: TripRelateToManyForCreateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input JourneyRelateToOneForCreateInput {
+  create: JourneyCreateInput
+  connect: JourneyWhereUniqueInput
+}
+
+type Subscriber {
+  id: ID!
+  email: String
+  source: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input SubscriberWhereUniqueInput {
+  id: ID
+  email: String
+}
+
+input SubscriberWhereInput {
+  AND: [SubscriberWhereInput!]
+  OR: [SubscriberWhereInput!]
+  NOT: [SubscriberWhereInput!]
+  id: IDFilter
+  email: StringFilter
+  source: StringFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input SubscriberOrderByInput {
+  id: OrderDirection
+  email: OrderDirection
+  source: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input SubscriberUpdateInput {
+  email: String
+  source: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input SubscriberUpdateArgs {
+  where: SubscriberWhereUniqueInput!
+  data: SubscriberUpdateInput!
+}
+
+input SubscriberCreateInput {
+  email: String
+  source: String
+  createdAt: DateTime
+  updatedAt: DateTime
 }
 
 type Proposal {
@@ -1993,12 +2351,6 @@ input ProposalOptionRelateToOneForUpdateInput {
   disconnect: Boolean
 }
 
-input SupplierRelateToOneForUpdateInput {
-  create: SupplierCreateInput
-  connect: SupplierWhereUniqueInput
-  disconnect: Boolean
-}
-
 input ProposalItemUpdateArgs {
   where: ProposalItemWhereUniqueInput!
   data: ProposalItemUpdateInput!
@@ -2022,11 +2374,6 @@ input ProposalItemCreateInput {
 input ProposalOptionRelateToOneForCreateInput {
   create: ProposalOptionCreateInput
   connect: ProposalOptionWhereUniqueInput
-}
-
-input SupplierRelateToOneForCreateInput {
-  create: SupplierCreateInput
-  connect: SupplierWhereUniqueInput
 }
 
 type TripComponent {
@@ -3999,6 +4346,15 @@ type AgencySettings {
   refundApprovalThresholdCents: Int
   hostAgencySplitBps: Int
   currencyCode: String
+  tagline: String
+  heroTitle: String
+  heroText: String
+  heroPhoto: ImageFieldOutput
+  testimonialQuote: String
+  testimonialAuthor: String
+  testimonialStars: Int
+  testimonialPhoto: ImageFieldOutput
+  reasons: String
   logoIcon: String
   logoColor: String
   createdAt: DateTime
@@ -4022,6 +4378,13 @@ input AgencySettingsWhereInput {
   refundApprovalThresholdCents: IntNullableFilter
   hostAgencySplitBps: IntNullableFilter
   currencyCode: StringFilter
+  tagline: StringFilter
+  heroTitle: StringFilter
+  heroText: StringFilter
+  testimonialQuote: StringFilter
+  testimonialAuthor: StringFilter
+  testimonialStars: IntNullableFilter
+  reasons: StringFilter
   logoIcon: StringFilter
   logoColor: StringFilter
   createdAt: DateTimeFilter
@@ -4038,6 +4401,13 @@ input AgencySettingsOrderByInput {
   refundApprovalThresholdCents: OrderDirection
   hostAgencySplitBps: OrderDirection
   currencyCode: OrderDirection
+  tagline: OrderDirection
+  heroTitle: OrderDirection
+  heroText: OrderDirection
+  testimonialQuote: OrderDirection
+  testimonialAuthor: OrderDirection
+  testimonialStars: OrderDirection
+  reasons: OrderDirection
   logoIcon: OrderDirection
   logoColor: OrderDirection
   createdAt: OrderDirection
@@ -4053,6 +4423,15 @@ input AgencySettingsUpdateInput {
   refundApprovalThresholdCents: Int
   hostAgencySplitBps: Int
   currencyCode: String
+  tagline: String
+  heroTitle: String
+  heroText: String
+  heroPhoto: ImageFieldInput
+  testimonialQuote: String
+  testimonialAuthor: String
+  testimonialStars: Int
+  testimonialPhoto: ImageFieldInput
+  reasons: String
   logoIcon: String
   logoColor: String
   createdAt: DateTime
@@ -4073,6 +4452,15 @@ input AgencySettingsCreateInput {
   refundApprovalThresholdCents: Int
   hostAgencySplitBps: Int
   currencyCode: String
+  tagline: String
+  heroTitle: String
+  heroText: String
+  heroPhoto: ImageFieldInput
+  testimonialQuote: String
+  testimonialAuthor: String
+  testimonialStars: Int
+  testimonialPhoto: ImageFieldInput
+  reasons: String
   logoIcon: String
   logoColor: String
   createdAt: DateTime
@@ -5127,6 +5515,24 @@ type Mutation {
   updateTrips(data: [TripUpdateArgs!]!): [Trip]
   deleteTrip(where: TripWhereUniqueInput!): Trip
   deleteTrips(where: [TripWhereUniqueInput!]!): [Trip]
+  createJourney(data: JourneyCreateInput!): Journey
+  createJourneys(data: [JourneyCreateInput!]!): [Journey]
+  updateJourney(where: JourneyWhereUniqueInput!, data: JourneyUpdateInput!): Journey
+  updateJourneys(data: [JourneyUpdateArgs!]!): [Journey]
+  deleteJourney(where: JourneyWhereUniqueInput!): Journey
+  deleteJourneys(where: [JourneyWhereUniqueInput!]!): [Journey]
+  createJourneyDeparture(data: JourneyDepartureCreateInput!): JourneyDeparture
+  createJourneyDepartures(data: [JourneyDepartureCreateInput!]!): [JourneyDeparture]
+  updateJourneyDeparture(where: JourneyDepartureWhereUniqueInput!, data: JourneyDepartureUpdateInput!): JourneyDeparture
+  updateJourneyDepartures(data: [JourneyDepartureUpdateArgs!]!): [JourneyDeparture]
+  deleteJourneyDeparture(where: JourneyDepartureWhereUniqueInput!): JourneyDeparture
+  deleteJourneyDepartures(where: [JourneyDepartureWhereUniqueInput!]!): [JourneyDeparture]
+  createSubscriber(data: SubscriberCreateInput!): Subscriber
+  createSubscribers(data: [SubscriberCreateInput!]!): [Subscriber]
+  updateSubscriber(where: SubscriberWhereUniqueInput!, data: SubscriberUpdateInput!): Subscriber
+  updateSubscribers(data: [SubscriberUpdateArgs!]!): [Subscriber]
+  deleteSubscriber(where: SubscriberWhereUniqueInput!): Subscriber
+  deleteSubscribers(where: [SubscriberWhereUniqueInput!]!): [Subscriber]
   createProposal(data: ProposalCreateInput!): Proposal
   createProposals(data: [ProposalCreateInput!]!): [Proposal]
   updateProposal(where: ProposalWhereUniqueInput!, data: ProposalUpdateInput!): Proposal
@@ -5371,7 +5777,13 @@ type Mutation {
   cancelTrip(input: TravelJSON!): TravelJSON
   transitionTrip(input: TravelJSON!): TravelJSON
   sweepTripDates(input: TravelJSON!): TravelJSON
+  saveJourney(input: TravelJSON!): TravelJSON
+  setJourneyStatus(input: TravelJSON!): TravelJSON
+  saveDeparture(input: TravelJSON!): TravelJSON
+  setDepartureStatus(input: TravelJSON!): TravelJSON
   submitInquiry(input: TravelJSON!): TravelJSON
+  bookJourney(input: TravelJSON!): TravelJSON
+  subscribeNewsletter(email: String!): TravelJSON
   requestManagerApproval(actionType: String!, targetId: String!, amountCents: Int, reason: String!): TravelJSON
   decideManagerApproval(approvalId: ID!, decision: String!): TravelJSON
   ensureTravelOnboardingPhase(phase: String!, template: String!): TravelJSON
@@ -5437,6 +5849,15 @@ type Query {
   trip(where: TripWhereUniqueInput!): Trip
   trips(where: TripWhereInput! = {}, orderBy: [TripOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: TripWhereUniqueInput): [Trip!]
   tripsCount(where: TripWhereInput! = {}): Int
+  journey(where: JourneyWhereUniqueInput!): Journey
+  journeys(where: JourneyWhereInput! = {}, orderBy: [JourneyOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: JourneyWhereUniqueInput): [Journey!]
+  journeysCount(where: JourneyWhereInput! = {}): Int
+  journeyDeparture(where: JourneyDepartureWhereUniqueInput!): JourneyDeparture
+  journeyDepartures(where: JourneyDepartureWhereInput! = {}, orderBy: [JourneyDepartureOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: JourneyDepartureWhereUniqueInput): [JourneyDeparture!]
+  journeyDeparturesCount(where: JourneyDepartureWhereInput! = {}): Int
+  subscriber(where: SubscriberWhereUniqueInput!): Subscriber
+  subscribers(where: SubscriberWhereInput! = {}, orderBy: [SubscriberOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: SubscriberWhereUniqueInput): [Subscriber!]
+  subscribersCount(where: SubscriberWhereInput! = {}): Int
   proposal(where: ProposalWhereUniqueInput!): Proposal
   proposals(where: ProposalWhereInput! = {}, orderBy: [ProposalOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ProposalWhereUniqueInput): [Proposal!]
   proposalsCount(where: ProposalWhereInput! = {}): Int
@@ -5542,6 +5963,8 @@ type Query {
   publicAgency: TravelJSON
   viewInvoice(token: String!): TravelJSON
   lookupBooking(email: String!, code: String!): TravelJSON
+  publicJourneys: TravelJSON
+  publicJourney(slug: String!): TravelJSON
   storeLogo: StoreLogo!
 }
 

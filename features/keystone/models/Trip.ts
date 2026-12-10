@@ -26,6 +26,8 @@ export const Trip = list({
     advisor: relationship({ ref: "User.trips", many: false }),
     inquiry: relationship({ ref: "Inquiry.trips", many: false }),
     destinations: relationship({ ref: "Destination.trips", many: true }),
+    // Set for a trip booked online on a dated journey departure; its travelers count against the departure's places.
+    departure: relationship({ ref: "JourneyDeparture.trips", many: false }),
     status: state(["planning", "proposal_sent", "accepted", "booked", "final_payment_due", "paid_in_full", "traveling", "completed", "cancelled"]),
     cancelReason: text({ access: { create: () => false, update: () => false } }),
     cancelledAt: timestamp({ access: { create: () => false, update: () => false } }),

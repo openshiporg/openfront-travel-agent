@@ -14,13 +14,13 @@ export async function TripPortalPage({ params }: { params: Promise<{ token: stri
   return (
     <div className="max-w-3xl space-y-10">
       <header className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">{t.title}</h1>
+        <h1 className="text-3xl ">{t.title}</h1>
         <p className="text-sm text-slate-700">{[`Trip code ${t.tripNumber}`, when, words(t.status)].filter(Boolean).join(' · ')}</p>
         {t.partyName ? <p className="text-sm">Payments for <span className="font-medium">{t.partyName}</span></p> : null}
       </header>
 
       <section aria-labelledby="balance" className="space-y-3">
-        <h2 id="balance" className="text-xl font-bold tracking-tight">What you owe</h2>
+        <h2 id="balance" className="text-xl ">What you owe</h2>
         {t.balanceCents > 0
           ? <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><p><span className="text-3xl font-bold tracking-tight">{dollars(t.balanceCents, t.currencyCode)}</span>{t.nextDueAt ? <span className="text-sm text-slate-700"> · next payment due {date(t.nextDueAt)}</span> : null}</p>{firstOpen ? <a className="cta" href={`/invoice/${firstOpen.payToken}`}>Pay {firstOpen.number}</a> : null}</div>
           : <p className="text-sm text-slate-700">{t.status === 'cancelled' ? 'This trip was cancelled.' : 'Nothing is due right now.'}</p>}
@@ -38,13 +38,13 @@ export async function TripPortalPage({ params }: { params: Promise<{ token: stri
 
       {t.rooms?.length ? (
         <section aria-labelledby="rooms" className="space-y-3">
-          <h2 id="rooms" className="text-xl font-bold tracking-tight">Rooms</h2>
+          <h2 id="rooms" className="text-xl ">Rooms</h2>
           <ul className="divide-y divide-slate-200 border-y border-slate-200 text-sm">{t.rooms.map((r: any, n: number) => <li key={n} className="py-3">{[r.label, r.roomType, `${r.guests} guest${r.guests === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</li>)}</ul>
         </section>
       ) : null}
 
       <section aria-labelledby="itinerary" className="space-y-3">
-        <h2 id="itinerary" className="text-xl font-bold tracking-tight">Itinerary</h2>
+        <h2 id="itinerary" className="text-xl ">Itinerary</h2>
         <Days days={t.days} />
       </section>
       <p className="text-sm text-slate-600 print:hidden">Use your browser&apos;s print option for a paper copy.</p>

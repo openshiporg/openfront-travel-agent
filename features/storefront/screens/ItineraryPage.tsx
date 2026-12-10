@@ -12,7 +12,7 @@ export async function ItineraryPage({ params }: { params: Promise<{ token: strin
   return (
     <div className="max-w-3xl space-y-6">
       <div className="space-y-1">
-        <h1 className="text-3xl font-bold tracking-tight">{t.title}</h1>
+        <h1 className="text-3xl ">{t.title}</h1>
         <p className="text-sm text-slate-700">{[`Trip code ${t.tripNumber}`, when].filter(Boolean).join(' · ')}</p>
       </div>
       <Days days={t.days} />

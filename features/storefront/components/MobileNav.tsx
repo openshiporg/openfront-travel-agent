@@ -5,20 +5,20 @@ import Link from 'next/link'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Menu, X } from 'lucide-react'
 
-const LINKS: [string, string][] = [['/', 'Home'], ['/destinations', 'Destinations'], ['/inquiry', 'Plan a trip'], ['/lookup', 'Find my booking']]
-const icon = 'grid size-11 place-items-center rounded-lg text-slate-900 hover:bg-slate-200/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700'
+const LINKS: [string, string][] = [['/', 'Home'], ['/destinations', 'Destinations'], ['/journeys', 'Journeys'], ['/inquiry', 'Plan a trip'], ['/lookup', 'Find my booking']]
+const icon = 'grid size-11 place-items-center rounded-lg hover:bg-black/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-current'
 
 /** Phone menu: a full-height drawer with every page and the agency's contact details. */
 export function MobileNav({ name, phone, email }: { name: string; phone?: string; email?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger className={`${icon} -mr-2.5 md:hidden`} aria-label="Open menu"><Menu className="size-6" aria-hidden /></Dialog.Trigger>
+      <Dialog.Trigger className={`${icon} -mr-2.5 min-[900px]:hidden`} aria-label="Open menu"><Menu className="size-6" aria-hidden /></Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 md:hidden" />
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-xs flex-col bg-slate-50 text-slate-900 shadow-xl duration-200 focus:outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right md:hidden">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 min-[900px]:hidden" />
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-xs flex-col bg-slate-50 text-slate-900 shadow-xl duration-200 focus:outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right min-[900px]:hidden">
           <div className="flex items-center justify-between py-4 pl-5 pr-2.5">
-            <Dialog.Title className="text-lg font-semibold tracking-tight">{name || 'Menu'}</Dialog.Title>
+            <Dialog.Title className="serif text-xl">{name || 'Menu'}</Dialog.Title>
             <Dialog.Close className={icon} aria-label="Close menu"><X className="size-6" aria-hidden /></Dialog.Close>
           </div>
           <nav aria-label="Main" className="flex-1 overflow-y-auto px-5">
