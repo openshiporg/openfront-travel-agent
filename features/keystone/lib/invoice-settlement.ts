@@ -29,10 +29,10 @@ export async function settleInvoicePayment(context:any, observation:{paymentInte
   await tx.paymentSession.update({where:{id:session.id},data:{isSelected:false}})
   await tx.clientFundsEntry.create({data:{tripId:current.tripId,entryType:'receipt',amountCents:session.amount,currencyCode:current.currencyCode,reference:payment.id,occurredAt:new Date(),entryKey:`receipt:${payment.id}`}})
   await tx.auditEvent.create({data:{actorId:context.session?.itemId||null,action:'receive',targetList:'Payment',targetId:payment.id,after:{amountCents:session.amount,providerPaymentId:observation.paymentIntentId}}})
-  // A trip booked online on a set departure is paid before anyone at the agency has seen it: put it on the advisor's list.
+  // A trip booked online on a set departure is paid before anyone at the agency has seen it: put it on the advisor's list, due within a day.
   const booked=await tx.trip.findUnique({where:{id:current.tripId},select:{id:true,title:true,departureId:true,advisorId:true,_count:{select:{travelers:true}}}})
   if(booked?.departureId){const quote=await tx.insuranceOffer.count({where:{tripId:booked.id,decision:'offered'}})
-   await tx.task.upsert({where:{taskKey:`journey-booking:${booked.id}`},update:{},create:{taskKey:`journey-booking:${booked.id}`,tripId:booked.id,assigneeId:booked.advisorId,title:`Booked online, paid: reserve ${booked._count.travelers} ${booked._count.travelers===1?'place':'places'} with the supplier${quote?' and send the insurance quote':''}`.slice(0,190),type:'follow_up',status:'open',dueAt:new Date()}})}
+   await tx.task.upsert({where:{taskKey:`journey-booking:${booked.id}`},update:{},create:{taskKey:`journey-booking:${booked.id}`,tripId:booked.id,assigneeId:booked.advisorId,title:`Booked online, paid: reserve ${booked._count.travelers} ${booked._count.travelers===1?'place':'places'} with the supplier${quote?' and send the insurance quote':''}`.slice(0,190),type:'follow_up',status:'open',dueAt:new Date(Date.now()+86400000)}})}
   fresh=payment.id
   return {status:'succeeded',invoiceStatus,paymentId:payment.id,number:current.number}
  },{timeout:20000})
