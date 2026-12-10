@@ -6,6 +6,7 @@ import { requiredText } from '../lib/agency-workflow';
 import { syncPaymentSchedule, releaseScheduleRows } from '../lib/trip-planning';
 import { mailInvoice } from '../lib/client-mail';
 import { bookingTerms, seatsLeft, parseBookingTravelers, parseBookingContact, parseItinerary, journeySlug, HOLD_MINUTES, MAX_PARTY } from '../lib/journey-booking';
+import { permissions } from '../access';
 import { command, createInvoice, audit, refuse, hash, code, lockTransactionKey } from './travel';
 
 const DAY = 86400000;
@@ -112,6 +113,21 @@ export const journeyOperators: Record<string, (context: any, input: any) => Prom
     await audit(tx, context, 'move', 'JourneyDeparture', d.id, { status: d.status }, { status: next });
     return { id: d.id, status: next };
   }),
+  /**
+   * The list a supplier needs to issue the booking: each traveler's passport name, date of birth and nationality.
+   * Dates of birth are not readable anywhere else, so every look at this list is written to the audit log.
+   */
+  departureTravelers: async (context, input) => {
+    // Not run through the replay store: that would keep a copy of the dates of birth.
+    if (!permissions.canManageTrips({ session: context.session })) throw refuse('Not authorized');
+    return guardKeystonePrismaResults(context.prisma as any).$transaction(async (tx: any) => {
+    const d = await tx.journeyDeparture.findUnique({ where: { id: String(input.departureId || '') }, select: { id: true, startDate: true, journey: { select: { title: true } }, trips: { where: { status: { not: 'cancelled' } }, orderBy: { createdAt: 'asc' }, select: { tripNumber: true, totalCollectedCents: true, client: { select: { name: true } }, travelers: { orderBy: { createdAt: 'asc' }, select: { firstName: true, lastName: true, dateOfBirth: true, nationality: true, passportOnFile: true } } } } } });
+    if (!d) throw refuse('Departure not found');
+    const rows = d.trips.flatMap((t: any) => t.travelers.map((p: any) => ({ tripNumber: t.tripNumber, bookedBy: t.client?.name || '', paid: t.totalCollectedCents > 0, firstName: p.firstName, lastName: p.lastName, dateOfBirth: p.dateOfBirth ? new Date(p.dateOfBirth).toISOString().slice(0, 10) : '', nationality: p.nationality, passportOnFile: p.passportOnFile })));
+    await audit(tx, context, 'view_travelers', 'JourneyDeparture', d.id, null, { travelers: rows.length });
+    return { title: d.journey?.title || '', startDate: d.startDate, travelers: rows };
+    });
+  },
 };
 
 const photoOf = (row: any) => row?.photo?.url ? row.photo : row?.destination?.photo?.url ? row.destination.photo : null;

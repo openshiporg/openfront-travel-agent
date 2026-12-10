@@ -34,7 +34,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
             <Link href="/inquiry">Plan a trip</Link>
             <Link href="/lookup">Find my booking</Link>
           </nav>
-          <Link href="/inquiry" className="btn btn-plum header-cta"><CalendarDays aria-hidden />Plan my trip</Link>
+          <Link href="/inquiry" className="btn btn-plum header-cta"><CalendarDays aria-hidden />Plan My Trip</Link>
           <MobileNav name={agency.name} phone={agency.phone} email={agency.email} />
         </div>
       </header>

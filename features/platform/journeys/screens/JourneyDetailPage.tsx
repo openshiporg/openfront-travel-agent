@@ -8,6 +8,7 @@ import { itineraryText } from '@/features/keystone/lib/journey-booking'
 import { JourneyEditor } from '../components/JourneyEditor'
 import { PhotoUpload } from '../components/PhotoUpload'
 import { uploadJourneyPhoto } from '../actions'
+import { TravelerList } from '../components/TravelerList'
 import { journeyOptions, bookedPlaces } from './JourneyListPage'
 
 const iso = (v: string) => new Date(v).toISOString().slice(0, 10)
@@ -48,10 +49,13 @@ export async function JourneyDetailPage({ params }: { params: Promise<{ id: stri
           return (
             <Row key={x.id}>
               <div className="min-w-0"><p className="flex items-center gap-2 text-sm font-medium">{day(x.startDate)}<StatusLabel status={past ? 'departed' : x.status === 'open' ? 'on_sale' : 'closed'} /></p><p className="text-xs text-muted-foreground">{booked} of {x.capacity} places booked</p></div>
-              {canEdit && !past ? <div className="flex flex-wrap items-start gap-2">
+              <div className="flex flex-wrap items-start gap-2">
+                {canEdit && booked ? <TravelerList departureId={x.id} label={day(x.startDate)} /> : null}
+              {canEdit && !past ? <>
                 <EntryDialog title={`Edit ${day(x.startDate)}`} trigger="Edit" operator="saveDeparture" base={{ departureId: x.id }} fields={[{ name: 'startDate', label: 'Departure date', kind: 'date', initial: iso(x.startDate) }, { name: 'capacity', label: 'Places', initial: String(x.capacity) }]} />
                 <ActionButton operator="setDepartureStatus" input={{ departureId: x.id, status: x.status === 'open' ? 'closed' : 'open' }}>{x.status === 'open' ? 'Stop selling' : 'Put back on sale'}</ActionButton>
-              </div> : null}
+              </> : null}
+              </div>
             </Row>)
         })}</RowList> : <Empty>No departures yet. Add a date before publishing.</Empty>}
       </Panel>

@@ -76,6 +76,8 @@ body:has(.shop) .decoration-slate-300 { text-decoration-color: var(--line); }
 .hero p.lede { margin-top: 1.1rem; max-width: 34rem; font-size: 1.0625rem; line-height: 1.5; }
 .hero .actions { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 0.9rem; }
 .hero .actions .btn { min-height: 3rem; padding-inline: 1.4rem; }
+/* On a phone the words run across the whole photo, so the whole photo is darkened. */
+@media (max-width: 899px) { .hero::before { background: linear-gradient(180deg, rgb(24 12 30 / 0.62) 0%, rgb(24 12 30 / 0.5) 60%, rgb(24 12 30 / 0.3) 100%); } .hero { padding: 6rem 0 6.5rem; min-height: 0; } }
 @media (min-width: 900px) { .hero { min-height: 42.5rem; padding: 7rem 0 9rem; } .hero .inner { padding-left: 2.6rem; } }
 
 /* Trip search card, overlapping the bottom of the hero. */
@@ -196,6 +198,7 @@ body:has(.shop) .decoration-slate-300 { text-decoration-color: var(--line); }
 .shop .ticks li { display: flex; gap: 0.6rem; align-items: flex-start; }
 .shop .ticks svg { width: 1.15rem; height: 1.15rem; flex: none; margin-top: 0.2rem; color: var(--plum); }
 .shop fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.shop fieldset > legend { margin-bottom: 0.75rem; padding: 0; }
 .shop .choice { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--paper); cursor: pointer; }
 .shop .choice:has(input:checked) { border-color: var(--plum); box-shadow: inset 0 0 0 1px var(--plum); }
 .shop .choice input { width: 1.15rem; height: 1.15rem; margin-top: 0.2rem; accent-color: var(--plum); flex: none; }

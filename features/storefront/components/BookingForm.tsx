@@ -86,14 +86,14 @@ export function BookingForm({ journey: j, departures, departureId, travelers, co
         <fieldset className="space-y-3">
           <legend className="serif text-2xl">4. Travel insurance</legend>
           <p className="text-sm text-slate-700">Insurance is not included in the price. We record your answer for every traveler.</p>
-          <label className="choice"><input type="radio" name="insurance" value="quote" checked={insurance === 'quote'} onChange={() => setInsurance('quote')} /><span><span className="font-semibold">Send me an insurance quote</span><span className="block text-sm text-slate-700">Your advisor sends a quote after you book. You decide then.</span></span></label>
-          <label className="choice"><input type="radio" name="insurance" value="declined" checked={insurance === 'declined'} onChange={() => setInsurance('declined')} /><span><span className="font-semibold">No thanks, I decline travel insurance</span><span className="block text-sm text-slate-700">I have my own cover or accept travelling without it.</span></span></label>
+          <label className="choice"><input type="radio" name="insurance" value="quote" checked={insurance === 'quote'} onChange={() => { setInsurance('quote'); setError('') }} /><span><span className="font-semibold">Send me an insurance quote</span><span className="block text-sm text-slate-700">Your advisor sends a quote after you book. You decide then.</span></span></label>
+          <label className="choice"><input type="radio" name="insurance" value="declined" checked={insurance === 'declined'} onChange={() => { setInsurance('declined'); setError('') }} /><span><span className="font-semibold">No thanks, I decline travel insurance</span><span className="block text-sm text-slate-700">I have my own cover or accept travelling without it.</span></span></label>
         </fieldset>
 
         <fieldset className="space-y-3">
           <legend className="serif text-2xl">5. Terms</legend>
           {j.cancellationPolicy ? <div className="panel text-sm"><p className="font-semibold">Cancellation terms</p><p className="mt-1 whitespace-pre-line text-slate-700">{j.cancellationPolicy}</p></div> : null}
-          <label className="choice"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I have read and accept the {j.cancellationPolicy ? 'cancellation terms above' : 'booking terms'}, and the traveler details are correct and match each passport.</span></label>
+          <label className="choice"><input type="checkbox" checked={terms} onChange={(e) => { setTerms(e.target.checked); setError('') }} /><span>I have read and accept the {j.cancellationPolicy ? 'cancellation terms above' : 'booking terms'}, and the traveler details are correct and match each passport.</span></label>
           <label className="choice"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /><span>Email me new trips and departure dates (optional).</span></label>
         </fieldset>
       </div>
