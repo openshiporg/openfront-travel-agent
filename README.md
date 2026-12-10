@@ -79,7 +79,7 @@ Every Openfront is open source and self-hostable. Each one runs live at its own 
 - **Trips only reach paid in full, traveling or completed with a zero client balance.**
 
 ### Models
-37 Keystone lists: Client, Traveler, Inquiry, Destination, Trip, Proposal, ProposalOption, ProposalItem, TripComponent, ItineraryDay, ItineraryItem, Supplier, SupplierContact, ClientInvoice, ClientInvoiceLine, PaymentSchedule, ClientFundsEntry, SupplierPayment, CommissionReceipt, CommissionAllocation, AdvisorCommissionLedger, Document, Task, AgencySettings, AuditEvent, IdempotencyKey, ManagerApproval, the payment set (PaymentProvider, PaymentCollection, PaymentSession, Payment, Refund, PaymentWebhookEvent), and User, Role, OAuthApp, OAuthToken.
+40 Keystone lists: Client, Traveler, Inquiry, Destination, Journey, JourneyDeparture, Subscriber, Trip, Proposal, ProposalOption, ProposalItem, TripComponent, ItineraryDay, ItineraryItem, Supplier, SupplierContact, ClientInvoice, ClientInvoiceLine, PaymentSchedule, ClientFundsEntry, SupplierPayment, CommissionReceipt, CommissionAllocation, AdvisorCommissionLedger, Document, Task, AgencySettings, AuditEvent, IdempotencyKey, ManagerApproval, the payment set (PaymentProvider, PaymentCollection, PaymentSession, Payment, Refund, PaymentWebhookEvent), and User, Role, OAuthApp, OAuthToken.
 
 Status fields are set only through custom mutations. Raw status updates are closed, financial and evidence lists are create-less through the API, and traveler date of birth, passport expiry and known traveler number cannot be read through the generic API.
 
@@ -92,14 +92,20 @@ Status fields are set only through custom mutations. Raw status updates are clos
 ### Operator mutations (GraphQL)
 `createTripFromInquiry`, `buildProposal`, `sendProposal`, `bookComponent`, `generatePaymentSchedule`, `issueClientInvoice`, `recordClientPayment`, `recordSupplierPayment`, `recordCommissionReceipt`, `postClientFundsEntry`, `reverseEntry`, `cancelComponent` (with an optional refund), `refundClientPayment`, `writeOffCommission`, `requestManagerApproval`, `decideManagerApproval`, `transitionTrip`, `cancelTrip`, `sweepTripDates`, `shareItinerary`, `moveInquiry`, `addTripComponent`, `claimCommission`, `payAdvisorCommission`. Each takes an idempotency key, runs in a transaction under an advisory lock, and writes an audit event.
 
+### Set journeys (book and pay online)
+- A **Journey** is a trip the agency sells as-is: price per traveler, length in days, day-by-day plan, what is included, cancellation terms, the supplier and commission rate, the advisor who gets its bookings, and its payment terms (`depositBps`, `balanceDueDays`). A **JourneyDeparture** is one dated run with a capacity.
+- `bookJourney` (public) creates a normal Trip linked to the departure, with the client, the travelers, one component, the itinerary, the payment schedule and a first invoice, then the visitor pays on the existing invoice page. Places are counted under a lock on the departure. An unpaid booking holds its places for 120 minutes and is then cancelled, never deleted.
+- After the payment settles, a follow-up task goes to the journey's advisor. `departureTravelers` gives staff the passport names, dates of birth and nationalities for the supplier; each look is written to the audit log.
+- Staff operators: `saveJourney`, `setJourneyStatus`, `saveDeparture`, `setDepartureStatus`. Code: `features/keystone/mutations/journeys.ts`, rules and tests in `features/keystone/lib/journey-booking.ts`.
+
 ### Public operations (GraphQL)
-`submitInquiry`, `viewProposal`, `acceptProposal`, `viewItinerary`, `viewInvoice`, `payInvoice`, `confirmInvoicePayment`, `publicDestinations`, `publicDestination`, `lookupBooking`. Proposal, itinerary and invoice links carry a random token stored only as a SHA-256 hash. Booking lookup needs the email on file and the trip or invoice code.
+`publicJourneys`, `publicJourney`, `bookJourney`, `subscribeNewsletter`, `publicAgency`, `submitInquiry`, `viewProposal`, `acceptProposal`, `viewItinerary`, `viewInvoice`, `payInvoice`, `confirmInvoicePayment`, `publicDestinations`, `publicDestination`, `lookupBooking`. Proposal, itinerary and invoice links carry a random token stored only as a SHA-256 hash. Booking lookup needs the email on file and the trip or invoice code.
 
 ### Dashboard slices (`/dashboard/platform/...`)
-Dashboard, Inquiries, Approvals, Trips (with a workspace: overview, travelers, proposals, components, itinerary, payments, client funds, commissions, documents, tasks), Commissions (expected, invoiced, received, short-paid and written-off boards, receipts, advisor payouts), Clients and travelers, Suppliers, Invoices, Tasks, Payment Providers, Settings. Onboarding in the sidebar seeds a full agency (3 advisors, 15 suppliers, 20 clients, 6 inquiries, 9 trips) or a minimal one.
+Dashboard, Inquiries, Journeys (set trips, departures, photo, bookings, traveler list), Approvals, Trips (with a workspace: overview, travelers, proposals, components, itinerary, payments, client funds, commissions, documents, tasks), Commissions (expected, invoiced, received, short-paid and written-off boards, receipts, advisor payouts), Clients and travelers, Suppliers, Invoices, Tasks, Payment Providers, Settings (agency details and what the home page says: headline, photos, client quote, reasons). Onboarding in the sidebar seeds a full agency (3 advisors, 15 suppliers, 20 clients, 6 inquiries, 9 trips) or a minimal one.
 
-### Storefront (plain pages)
-Destinations, an inquiry form, the tokenised proposal page (choose an option and accept with a name), the itinerary page, and the invoice page with card payment and a confirmation code. A booking lookup finds a trip by email and code.
+### Storefront
+Home page (hero, trip search, destinations, journeys, client quote, newsletter), journeys list and journey page, a five-step booking form (departure, travelers as on their passports, contact, insurance answer, terms) that ends on the invoice page, destinations, an inquiry form, the tokenised proposal page (choose an option and accept with a name), the itinerary page, and the invoice page with card payment and a confirmation code. A booking lookup finds a trip by email and code.
 
 ### MCP
 The MCP transport at `/api/mcp-transport/mcp` runs as the signed-in user (cookie or MCP OAuth token). Besides the generic schema tools, `travelOperation` calls the operator mutations above, so the same rules, audit and idempotency apply.
@@ -139,7 +145,8 @@ features/keystone/models/      Keystone lists
 features/keystone/mutations/   operator and public GraphQL operations
 features/keystone/lib/         money math (travel-money.ts) with tests
 features/platform/             dashboard slices, navigation, onboarding
-features/storefront/           public pages and actions
+features/storefront/           public pages and actions (storefront.css holds the palette)
+features/platform/journeys/    staff screens for set journeys and departures
 features/integrations/payment/ Stripe and manual adapters
 app/dashboard/(admin)/platform thin route wrappers
 app/(storefront)/              public routes

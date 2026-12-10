@@ -732,14 +732,14 @@ export async function viewTripPortal(_root:any,{token}:any,context:any){
  const t=await db.trip.findUnique({where:{id:ref.id},select:{id:true,tripNumber:true,title:true,status:true,startDate:true,endDate:true,currencyCode:true,
   days:{orderBy:{date:'asc'},select:{date:true,title:true,items:{orderBy:{sort:'asc'},select:{title:true,time:true,location:true,notes:true}}}},
   invoices:{where:{status:{notIn:['draft','void']},partyId:(ref as any).partyId??null},orderBy:{dueAt:'asc'},select:{id:true,number:true,status:true,totalCents:true,collectedCents:true,dueAt:true,currencyCode:true,payments:{select:{refundedAmount:true}}}},
-  schedule:{where:{status:'due'},orderBy:{dueAt:'asc'},select:{dueAt:true}},
+  schedule:{where:{status:'due'},orderBy:{dueAt:'asc'},select:{dueAt:true,amountCents:true}},
   rooms:{where:(ref as any).partyId?{partyId:(ref as any).partyId}:{id:'none'},orderBy:{label:'asc'},select:{label:true,roomType:true,guests:{select:{id:true}}}}}});
  if(!t)throw refuse('Trip not found');
  const open=t.invoices.filter((i:any)=>!['paid','refunded'].includes(i.status)&&i.totalCents>i.collectedCents);
  const balanceCents=open.reduce((n:number,i:any)=>n+(i.totalCents-i.collectedCents),0);
  // The payment schedule is trip-wide, so only the whole-trip view may use it; a party's next due date comes from its own invoices.
  const dates=[...open.map((i:any)=>i.dueAt),...((ref as any).partyId?[]:t.schedule.map((s:any)=>s.dueAt))].filter(Boolean).map((d:any)=>new Date(d).getTime());
- return {...((ref as any).partyId?{partyName:(ref as any).partyName,rooms:t.rooms.map((r:any)=>({label:r.label,roomType:r.roomType,guests:r.guests.length}))}:{}),tripNumber:t.tripNumber,title:t.title,status:t.status,startDate:t.startDate,endDate:t.endDate,currencyCode:t.currencyCode,days:t.days,balanceCents,nextDueAt:dates.length?new Date(Math.min(...dates)).toISOString():null,
+ return {...((ref as any).partyId?{partyName:(ref as any).partyName,rooms:t.rooms.map((r:any)=>({label:r.label,roomType:r.roomType,guests:r.guests.length}))}:{}),tripNumber:t.tripNumber,title:t.title,status:t.status,startDate:t.startDate,endDate:t.endDate,currencyCode:t.currencyCode,days:t.days,balanceCents,upcoming:(ref as any).partyId?[]:Object.entries(t.schedule.reduce((m:any,s:any)=>{const k=s.dueAt?new Date(s.dueAt).toISOString():'';m[k]=(m[k]||0)+s.amountCents;return m;},{})).map(([dueAt,amountCents])=>({dueAt:dueAt||null,amountCents})),nextDueAt:dates.length?new Date(Math.min(...dates)).toISOString():null,
   invoices:t.invoices.map((i:any)=>({number:i.number,status:i.status,totalCents:i.totalCents,collectedCents:i.collectedCents,refundedCents:(i.payments||[]).reduce((n:number,x:any)=>n+(x.refundedAmount||0),0),dueAt:i.dueAt,currencyCode:i.currencyCode,payToken:['paid','refunded'].includes(i.status)||t.status==='cancelled'?null:`p.${i.id}.${token}`}))};
 }
 // Customer lookup: both the booking code and the email on file must match. Returns status data and the signed link to the client's own trip page.

@@ -24,6 +24,11 @@ export async function TripPortalPage({ params }: { params: Promise<{ token: stri
         {t.balanceCents > 0
           ? <div className="flex flex-wrap items-center gap-x-6 gap-y-3"><p><span className="text-3xl font-bold tracking-tight">{dollars(t.balanceCents, t.currencyCode)}</span>{t.nextDueAt ? <span className="text-sm text-slate-700"> · next payment due {date(t.nextDueAt)}</span> : null}</p>{firstOpen ? <a className="cta" href={`/invoice/${firstOpen.payToken}`}>Pay {firstOpen.number}</a> : null}</div>
           : <p className="text-sm text-slate-700">{t.status === 'cancelled' ? 'This trip was cancelled.' : 'Nothing is due right now.'}</p>}
+        {t.status !== 'cancelled' && t.upcoming?.length ? (
+          <ul className="space-y-1 text-sm">
+            {t.upcoming.map((u: any, n: number) => <li key={n}><span className="font-medium">{dollars(u.amountCents, t.currencyCode)}</span> still to pay{u.dueAt ? `, due ${date(u.dueAt)}` : ''}. Your advisor sends the invoice before then.</li>)}
+          </ul>
+        ) : null}
         {t.invoices.length ? (
           <ul className="divide-y divide-slate-200 border-y border-slate-200 text-sm">
             {t.invoices.map((i: any) => (
