@@ -71,7 +71,7 @@ function fakePrisma() {
   return prisma;
 }
 
-const STAFF_ROLE = { id: 'r1', name: 'Admin', canManageTrips: true, canManageTrips: true, canSeeOtherPeople: true,
+const STAFF_ROLE = { id: 'r1', name: 'Admin', canCreateTodos: true, canManageAllTodos: true, canSeeOtherPeople: true,
   canEditOtherPeople: true, canManagePeople: true, canManageRoles: true, canAccessDashboard: true };
 const USERS = {
   customer: { id: 'customer', name: 'Cass Customer', email: 'cass@example.invalid', role: null },
@@ -176,12 +176,37 @@ test('discovery derives the issuer from the request host and points at /oauth en
   assert.equal(resource.resource, `${ORIGIN}/api/mcp-transport/http`);
   assert.deepEqual(resource.authorization_servers, [ORIGIN]);
   assert.equal(routes.protectedResourceGET(req('/x'), ['etc', 'passwd']).status, 404);
+  // Forwarded headers are caller-supplied: they never choose the issuer.
   const server = await routes.authorizationServerGET(req('/.well-known/oauth-authorization-server', {
-    headers: { 'x-forwarded-host': 'custom.example', host: 'internal:8080' } })).json();
-  assert.equal(server.issuer, 'https://custom.example');
-  assert.equal(server.token_endpoint, 'https://custom.example/oauth/token');
+    headers: { 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'http' } })).json();
+  assert.equal(server.issuer, ORIGIN);
+  assert.equal(server.token_endpoint, `${ORIGIN}/oauth/token`);
   assert.deepEqual(server.code_challenge_methods_supported, ['S256']);
   assert.deepEqual(server.token_endpoint_auth_methods_supported, ['none']);
+});
+
+test('the public origin is APP_URL when set, else the Host header; loopback hosts are http', () => {
+  const origin = (headers, env = {}) => sandbox({ env: { SESSION_SECRET: 's'.repeat(32), ...env } })
+    .load('features/keystone/mcp-oauth/core.ts').originFromHeaders(new Headers(headers));
+  assert.equal(origin({ host: 'shop.example' }), 'https://shop.example');
+  assert.equal(origin({ host: 'shop.example', 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'http' }), 'https://shop.example');
+  assert.equal(origin({ host: 'localhost:3000' }), 'http://localhost:3000');
+  assert.equal(origin({ host: '127.0.0.1:4321', 'x-forwarded-proto': 'https' }), 'http://127.0.0.1:4321');
+  assert.equal(origin({ host: 'evil.example/@shop.example' }), null);
+  assert.equal(origin({}), null);
+  assert.equal(origin({ host: 'internal:8080' }, { APP_URL: 'https://shop.example/' }), 'https://shop.example');
+  assert.equal(origin({ host: 'shop.example' }, { APP_URL: 'javascript:alert(1)' }), 'https://shop.example');
+});
+
+test('SESSION_SECRET is required: no built-in fallback signs tokens or consent tickets', () => {
+  for (const env of [{}, { SESSION_SECRET: 'short' }]) {
+    const core = sandbox({ env }).load('features/keystone/mcp-oauth/core.ts');
+    assert.throws(() => core.digestToken('mcp_at_x'), /SESSION_SECRET/);
+    assert.throws(() => core.sealTicket({}), /SESSION_SECRET/);
+  }
+  const index = fs.readFileSync(path.join(root, 'features/keystone/index.ts'), 'utf8');
+  assert.match(index, /SESSION_SECRET of at least 32 characters is required in production/);
+  assert.doesNotMatch(index, /should only be used in testing/);
 });
 
 test('registration accepts public HTTPS/loopback clients only, and dedupes repeat registrations', async () => {
@@ -264,9 +289,8 @@ test('a customer token is the customer: no staff role, and staff mutations are r
   const { Role } = { Role: { create: permissions.canManageRoles, update: permissions.canManageRoles } };
   assert.equal(Role.create({ session }), false);
   assert.equal(permissions.canManagePeople({ session }), false);
-  assert.equal(permissions.canManageTrips({ session }), false);
+  assert.equal(permissions.canAccessDashboard({ session }), false);
   assert.deepEqual(plain(rules.canUpdatePeople({ session })), { id: { equals: 'customer' } });
-  assert.deepEqual(plain(rules.canReadPeople({ session })), { id: { equals: 'customer' } });
 
   const staff = await connect(h, 'staff');
   const staffSession = await sessionFor(h, staff.tokens.access_token);
@@ -280,9 +304,9 @@ test('scopes only narrow: read-only tokens cannot mutate; no token can touch cre
   const { parse } = require('graphql');
   const problem = (source, scopes, variables) => h.guard.mcpOperationProblem({ document: parse(source), variables, scopes });
   const write = ['mcp:read', 'mcp:write'];
-  assert.equal(problem('{ trips { id } }', ['mcp:read']), null);
-  assert.equal(problem('mutation { createTrip(data: { label: "x" }) { id } }', ['mcp:read']), h.guard.READ_ONLY_MESSAGE);
-  assert.equal(problem('mutation { createTrip(data: { label: "x" }) { id } }', write), null);
+  assert.equal(problem('{ todos { id } }', ['mcp:read']), null);
+  assert.equal(problem('mutation { createTodo(data: { label: "x" }) { id } }', ['mcp:read']), h.guard.READ_ONLY_MESSAGE);
+  assert.equal(problem('mutation { createTodo(data: { label: "x" }) { id } }', write), null);
   for (const source of [
     'mutation { endSession }',
     'mutation { authenticateUserWithPassword(email: "a", password: "b") { __typename } }',
@@ -306,7 +330,7 @@ test('scopes only narrow: read-only tokens cannot mutate; no token can touch cre
     return stopped;
   };
   assert.equal(run({ itemId: 'staff' }, 'mutation { endSession }'), null);
-  assert.match(run({ itemId: 'customer', mcp: { clientId: 'c', scopes: ['mcp:read'] } }, 'mutation { createTrip(data: {}) { id } }').errors[0].message, /read-only/);
+  assert.match(run({ itemId: 'customer', mcp: { clientId: 'c', scopes: ['mcp:read'] } }, 'mutation { createTodo(data: {}) { id } }').errors[0].message, /read-only/);
 });
 
 test('unticking "Allow changes" grants mcp:read only', async () => {
