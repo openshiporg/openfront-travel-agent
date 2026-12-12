@@ -41,7 +41,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
       <main className="shop-main">{children}</main>
       <footer className="site-footer on-dark">
         <div className="wrap grid">
-          <div className="brandbox"><p className="brand-name">{agency.name}</p>{agency.tagline ? <p className="brand-tag">{agency.tagline}</p> : null}</div>
+          <div className="brandbox"><p className="brand-name flex items-center gap-2"><StoreLogoMark className="size-6 shrink-0" />{agency.name}</p>{agency.tagline ? <p className="brand-tag">{agency.tagline}</p> : null}</div>
           <div className="about">{agency.heroText ? <p>{agency.heroText}</p> : null}{agency.address ? <p className={agency.heroText ? 'mt-3' : ''}>{agency.address}</p> : null}</div>
           <div className="cols">
             <nav aria-label="Explore"><h2>Explore</h2><ul><li><Link href="/destinations">Destinations</Link></li><li><Link href="/journeys">Journeys</Link></li></ul></nav>
