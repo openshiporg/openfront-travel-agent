@@ -52,7 +52,7 @@ export function PayInvoice({ token, publishableKey, amount }: { token: string; p
       <div ref={mount} />
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
       {ready ? (
-        <Button disabled={busy} onClick={async () => {
+        <Button disabled={busy} onMouseDown={(e) => e.preventDefault()} onClick={async () => {
           if (!state.current) return
           setBusy(true); setError(null)
           const { stripe, elements } = state.current
