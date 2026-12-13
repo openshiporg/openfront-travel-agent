@@ -32,7 +32,7 @@ export async function syncPaymentSchedule(tx: any, t: any) {
     await tx.paymentSchedule.upsert({ where: { scheduleKey: row.scheduleKey }, update: { amountCents: row.amountCents, dueAt: row.dueAt, status: 'due' }, create: { ...row, currencyCode: t.currencyCode, status: 'due' } })
     const reopen = old?.status === 'cancelled'
     const dueAt = new Date(new Date(row.dueAt).getTime() - 7 * 86400000)
-    await tx.task.upsert({ where: { taskKey: `reminder:${row.scheduleKey}` }, update: reopen ? { dueAt, status: 'open', completedAt: null, completionNote: '' } : { dueAt }, create: { taskKey: `reminder:${row.scheduleKey}`, tripId: t.id, assigneeId: t.advisorId, title: row.kind, type: row.kind === 'component_final' ? 'final_due' : 'deposit_due', dueAt, status: 'open' } })
+    await tx.task.upsert({ where: { taskKey: `reminder:${row.scheduleKey}` }, update: reopen ? { dueAt, status: 'open', completedAt: null, completionNote: '' } : { dueAt }, create: { taskKey: `reminder:${row.scheduleKey}`, tripId: t.id, assigneeId: t.advisorId, title: ({ planning_fee: 'Planning fee due', component_deposit: 'Deposit due', component_final: 'Final payment due' } as Record<string, string>)[row.kind] || row.kind, type: row.kind === 'component_final' ? 'final_due' : 'deposit_due', dueAt, status: 'open' } })
   }
   for (const old of existing.filter((s: any) => s.status === 'due' && !rows.some(r => r.scheduleKey === s.scheduleKey))) {
     await tx.paymentSchedule.update({ where: { id: old.id }, data: { status: 'cancelled' } })
