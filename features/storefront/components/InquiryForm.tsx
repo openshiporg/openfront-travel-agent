@@ -43,7 +43,7 @@ export function InquiryForm({ destination = '', travelers = 2, from: firstDay = 
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5"><Label htmlFor="tripType">Trip type</Label>
-          <Select value={tripType} onValueChange={setTripType}><SelectTrigger id="tripType" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{TYPES.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>
+          <Select value={tripType} onValueChange={setTripType}><SelectTrigger id="tripType" className="w-full"><SelectValue>{TYPES.find(([value]) => value === tripType)?.[1]}</SelectValue></SelectTrigger><SelectContent>{TYPES.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>
         </div>
         <div className="space-y-1.5"><Label htmlFor="partySize">Travelers</Label><Input id="partySize" name="partySize" type="number" inputMode="numeric" min={1} max={99} defaultValue={travelers} /></div>
         <div className="space-y-1.5"><Label htmlFor="budget">Total budget in USD</Label><Input id="budget" name="budget" type="number" inputMode="numeric" min={0} step={100} aria-describedby="budget-help" /></div>

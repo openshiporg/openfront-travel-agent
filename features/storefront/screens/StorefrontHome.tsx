@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowRight, Check, Compass, CreditCard, Mail, Map, Star, Ticket, Users } from 'lucide-react'
+import { ArrowRight, Check, Mail, Star } from 'lucide-react'
 import { publicRequest } from '../lib/graphql'
 import { getAgency } from '../lib/agency'
 import type { Destination } from '../components/DestinationCard'
@@ -16,39 +16,29 @@ export async function StorefrontHome() {
   const hero = agency.heroPhoto?.url || destinations.find((d) => d.photo?.url)?.photo?.url
   const months = [...new Set(journeys.flatMap((j) => j.departureDates.map((d) => String(d).slice(0, 7))))].sort()
   const places = [...new globalThis.Map(journeys.filter((j) => j.destination).map((j) => [j.destination!.slug, j.destination!])).values()].sort((a, b) => a.name.localeCompare(b.name))
-  const smallest = journeys.length ? Math.min(...journeys.map((j) => j.depositBps > 0 && j.depositBps < 10000 ? j.depositBps : 10000)) : 10000
-  const facts = [
-    { icon: Compass, title: 'Tailor-Made Travel', text: 'Planned around your dates and budget' },
-    journeys.length ? { icon: Users, title: 'Small-Group Journeys', text: `${journeys.length} set ${journeys.length === 1 ? 'trip' : 'trips'} with dated departures` } : { icon: Map, title: `${destinations.length} destinations`, text: 'Each one planned by an advisor' },
-    { icon: CreditCard, title: 'Pay Online', text: smallest < 10000 ? `Book with a ${smallest / 100}% deposit by card` : 'Deposits and balances by card' },
-    { icon: Ticket, title: 'Your Trip in One Place', text: 'Itinerary, invoices and payments' },
-  ]
+  const [headline, ...ending] = (agency.heroTitle || agency.name).split(', ')
   return (
     <div className="bleed">
       <section className="hero" aria-labelledby="hero-title">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {hero ? <img src={hero} alt="" fetchPriority="high" /> : null}
         <div className="wrap"><div className="inner">
-          {agency.tagline ? <p className="eyebrow">{agency.tagline}</p> : null}
-          <h1 id="hero-title">{agency.heroTitle || agency.name}</h1>
+          <h1 id="hero-title">{headline}{ending.length ? <>, <em>{ending.join(', ')}</em></> : null}</h1>
           {agency.heroText ? <p className="lede">{agency.heroText}</p> : null}
-          <div className="actions on-dark">
-            <Link href="/inquiry" className="btn btn-gold"><Compass aria-hidden />Plan Your Journey</Link>
-            {journeys.length ? <Link href="/journeys" className="btn btn-ghost"><Map aria-hidden />Browse Journeys</Link> : null}
-          </div>
-        </div></div>
+        </div>
+        {journeys.length ? <>
+          <TripSearch places={places} months={months} />
+          <Link className="custom-trip" href="/inquiry">Ask an advisor to plan a custom trip</Link>
+        </> : <Link href="/inquiry" className="btn btn-gold">Plan a custom trip<ArrowRight aria-hidden /></Link>}
+        </div>
       </section>
-
-      <TripSearch destinations={destinations.map((d) => ({ slug: d.slug, name: d.name }))} journeyPlaces={places} months={months} />
-
-      <div className="wrap"><ul className="facts">{facts.map((f) => <li key={f.title}><f.icon aria-hidden /><h3>{f.title}</h3><p>{f.text}</p></li>)}</ul></div>
 
       {destinations.length ? (
         <section className="band-white section" aria-labelledby="places">
           <div className="wrap">
             <div className="section-head">
-              <div><h2 id="places">Explore Our Favorite Destinations</h2><p>Places {name} advisors know first-hand.</p></div>
-              <Link href="/destinations" className="more-link">View All Destinations<ArrowRight aria-hidden /></Link>
+              <h2 id="places">Explore by destination</h2>
+              <Link href="/destinations" className="more-link">View all<ArrowRight aria-hidden /></Link>
             </div>
             <ul className="tiles">{destinations.slice(0, 5).map((d) => (
               <li key={d.slug}><Link href={`/destinations/${d.slug}`} className="tile">
@@ -64,9 +54,9 @@ export async function StorefrontHome() {
           <div className="wrap journeys-grid">
             <div className="journeys-intro">
               <p className="eyebrow">Set departures</p>
-              <h2 id="journeys" className="mt-2">Signature Journeys</h2>
+              <h2 id="journeys" className="mt-2">Signature journeys</h2>
               <p className="text">Itineraries we run on fixed dates in small groups. Choose a departure, add your travelers and pay online.</p>
-              <Link href="/journeys" className="btn btn-plum">Explore All Trips<ArrowRight aria-hidden /></Link>
+              <Link href="/journeys" className="btn btn-plum">Explore all trips<ArrowRight aria-hidden /></Link>
             </div>
             <ul className="cards">{journeys.slice(0, 3).map((j) => <li key={j.slug}><JourneyCard j={j} /></li>)}</ul>
           </div>
@@ -89,7 +79,7 @@ export async function StorefrontHome() {
 
       <section className="news" aria-labelledby="news">
         <div className="wrap"><div className="news-grid">
-          <div><h2 id="news"><Mail aria-hidden />Get Travel Inspiration</h2><p className="text">New journeys and departure dates from {name}, by email.</p></div>
+          <div><h2 id="news"><Mail aria-hidden />Travel inspiration</h2><p className="text">New journeys and departure dates from {name}, by email.</p></div>
           <NewsletterForm />
         </div></div>
       </section>

@@ -2,7 +2,10 @@ import { cache } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { publicRequest } from '../lib/graphql'
-import { placeLine } from '../lib/format'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { InquiryForm } from '../components/InquiryForm'
+import type { JourneyCardData } from '../components/JourneyCard'
+import { date, placeLine, price } from '../lib/format'
 import { DestinationCard, DestinationPhoto, type Destination } from '../components/DestinationCard'
 
 const getDestination = cache(async (slug: string) => (await publicRequest<{ publicDestination: Destination | null }>(`query($slug: String!) { publicDestination(slug: $slug) }`, { slug })).publicDestination)
@@ -16,27 +19,61 @@ export async function DestinationDetail({ params }: { params: Promise<{ slug: st
   const { slug } = await params
   const d = await getDestination(slug)
   if (!d) notFound()
-  const { publicDestinations: all } = await publicRequest<{ publicDestinations: Destination[] }>(`{ publicDestinations }`)
-  const others = all.filter((o) => o.slug !== d.slug)
+  const { publicJourneys, publicDestinations } = await publicRequest<{ publicJourneys: JourneyCardData[]; publicDestinations: Destination[] }>(`{ publicJourneys publicDestinations }`)
+  const dated = publicJourneys.filter((j) => j.departureDates.length)
+  const local = dated.filter((j) => j.destination?.slug === slug)
+  const alternatives = dated.filter((j) => j.destination?.slug !== slug)
+  const others = publicDestinations.filter((o) => o.slug !== slug).slice(0, 3)
   return (
-    <div className="space-y-14">
-      <section className="space-y-5">
-        <div className="space-y-1">
-          <p className="text-sm text-slate-600">{placeLine(d)}</p>
-          <h1 className="text-4xl  md:text-5xl">{d.name}</h1>
+    <div className="bleed destination">
+      <div className="wrap">
+        <Link className="more-link" href="/destinations"><ArrowLeft aria-hidden />All destinations</Link>
+        <div className="destination-grid">
+          <section className="postcard">
+            {d.photo?.url ? <DestinationPhoto d={d} eager /> : null}
+            <div><p className="eyebrow">{placeLine(d)}</p><h1>{d.name}</h1></div>
+          </section>
+          <section className="trip-request" aria-labelledby="request-title">
+            <h2 id="request-title">Plan your {d.name} trip</h2>
+            <p>An advisor will email you a custom itinerary and prices. No payment is needed to ask.</p>
+            {dated.length > 0 && <a href="#departures" className="more-link compare-jump">Compare group departures ↓</a>}
+            <InquiryForm key={slug} destination={d.name} />
+          </section>
+          <section id="departures" className="compare">
+            <h2>{local.length ? `Set departures in ${d.name}` : 'Group departures'}</h2>
+            {!local.length && <p>No fixed dates for {d.name} right now. Request a custom trip{alternatives.length ? ' or compare trips to other destinations below' : ''}.</p>}
+            {local.length > 0 && <JourneyRows trips={local} />}
+            {alternatives.length > 0 && <>
+              {local.length > 0 && <h2>Other destinations with set dates</h2>}
+              <JourneyRows trips={alternatives.slice(0, 3)} />
+            </>}
+            <Link className="more-link" href="/journeys">All journeys<ArrowRight aria-hidden /></Link>
+          </section>
         </div>
-        <DestinationPhoto d={d} eager className="aspect-[3/2] w-full rounded-xl md:aspect-[21/9]" />
-        <div className="max-w-2xl space-y-4">
-          <p className="text-base text-slate-700">An advisor plans each {d.name} trip around your dates, party and budget, then sends options with prices for you to choose from.</p>
-          <Link href={`/inquiry?destination=${encodeURIComponent(d.name)}`} className="cta">Plan a trip to {d.name}</Link>
-        </div>
-      </section>
-      {others.length ? (
-        <section aria-labelledby="more" className="space-y-6">
-          <h2 id="more" className="text-2xl ">Other destinations</h2>
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3">{others.map((o) => <li key={o.slug}><DestinationCard d={o} /></li>)}</ul>
-        </section>
-      ) : null}
+        {others.length > 0 && <section className="section">
+          <h2>More destinations</h2>
+          <ul className="cards">{others.map((o) => <li key={o.slug}><DestinationCard d={o} /></li>)}</ul>
+        </section>}
+      </div>
     </div>
+  )
+}
+
+function JourneyRows({ trips }: { trips: JourneyCardData[] }) {
+  return (
+    <ul>{trips.map((j) => <li key={j.slug}>
+      <Link href={`/journeys/${j.slug}`}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {j.photo?.url && <img src={j.photo.url} loading="lazy" alt="" />}
+        <div>
+          <h3>{j.title}</h3>
+          <p>{j.days} {j.days === 1 ? 'day' : 'days'} · <strong>{price(j.pricePerTravelerCents, j.currencyCode)} {j.currencyCode}</strong> per traveler</p>
+          <p>Departs {j.departureDates.map((day, index) => (
+            <span key={index}>{index > 0 && ' · '}<span className="whitespace-nowrap">{date(day)}</span></span>
+          ))}</p>
+        </div>
+        <ArrowRight aria-hidden />
+      </Link>
+    </li>)}</ul>
   )
 }

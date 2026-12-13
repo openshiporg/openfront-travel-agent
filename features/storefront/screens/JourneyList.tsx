@@ -20,7 +20,7 @@ export async function JourneyList({ searchParams }: { searchParams: Promise<{ de
         <p className="text-base text-slate-700">{filtered ? `${shown.length} ${shown.length === 1 ? 'trip' : 'trips'}${place ? ` to ${place.name}` : ''}${month ? ` departing in ${monthName(month)}` : ''}.` : 'Set trips on fixed dates. Choose a departure, add your travelers and pay online.'} {filtered ? <Link href="/journeys" className="link font-medium">Show all trips</Link> : null}</p>
       </div>
       {shown.length
-        ? <ul className="cards lg:!grid-cols-3">{shown.map((j) => <li key={j.slug}><JourneyCard j={j} query={pass} /></li>)}</ul>
+        ? <ul className="cards lg:!grid-cols-3">{shown.map((j) => <li key={j.slug}><JourneyCard j={j} month={month} query={pass} /></li>)}</ul>
         : <p className="text-base text-slate-700">{all.length ? 'No set trip matches that.' : 'No set trips are on sale right now.'}</p>}
       <p className="text-base text-slate-700">Want different dates or a private trip? <Link href={`/inquiry${place ? `?destination=${encodeURIComponent(place.name)}` : ''}`} className="link inline-flex min-h-11 items-center font-medium">Ask an advisor to plan it</Link>.</p>
     </div>
