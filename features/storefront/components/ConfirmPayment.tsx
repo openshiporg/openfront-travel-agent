@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { PUBLIC_REQUEST_ERROR } from '@/features/dashboard/lib/security'
 import { confirmInvoicePaymentAction } from '../actions'
 
 export function ConfirmPayment({ token, paymentIntentId }: { token: string; paymentIntentId: string }) {
@@ -20,5 +21,8 @@ export function ConfirmPayment({ token, paymentIntentId }: { token: string; paym
   }, [token, paymentIntentId, router])
   if (!state) return <p role="status" className="text-sm">Confirming your payment…</p>
   if (state.status === 'succeeded') return <p role="status" className="text-sm font-medium">Payment received.</p>
+  if (state.status === 'error' && (state.error === PUBLIC_REQUEST_ERROR || state.error === 'Request failed')) {
+    return <p role="alert" className="text-sm text-red-700">We couldn’t confirm your payment. Contact your advisor before paying again.</p>
+  }
   return <p role="alert" className="text-sm text-red-700">{state.error || `Payment is ${state.status}. Refresh in a moment or contact your advisor.`}</p>
 }
