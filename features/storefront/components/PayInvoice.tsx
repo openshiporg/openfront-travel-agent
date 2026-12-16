@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { PUBLIC_REQUEST_ERROR } from '@/features/dashboard/lib/security'
 import { startInvoicePayment } from '../actions'
 
 declare global { interface Window { Stripe?: any } }
@@ -29,8 +30,17 @@ export function PayInvoice({ token, publishableKey, amount }: { token: string; p
     ;(async () => {
       try {
         if (!publishableKey) throw new Error('Payments are not configured')
-        const started = await startInvoicePayment(token)
-        if (!started.ok) throw new Error(started.error)
+        const uncertain = 'We couldn’t confirm the payment request. Contact your advisor before paying again.'
+        let started
+        try {
+          started = await startInvoicePayment(token)
+        } catch {
+          throw new Error(uncertain)
+        }
+        if (!started.ok) {
+          const message = started.error
+          throw new Error(!message || message === PUBLIC_REQUEST_ERROR || message === 'Request failed' ? uncertain : message)
+        }
         const Stripe = await loadStripe()
         const stripe = Stripe(publishableKey)
         // The card form matches the page: dark when the visitor's device is set to dark.
