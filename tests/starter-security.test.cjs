@@ -405,3 +405,51 @@ test('all dashboard console arguments are fixed diagnostics, admitted codes, or 
     check(ast);
   }
 });
+
+// Exercise only the Sidebar callback, never the component or its action imports.
+async function observeSidebarDismiss(reject) {
+  const filename = path.join(root, 'features/dashboard/components/Sidebar.tsx');
+  const source = ts.createSourceFile(filename, fs.readFileSync(filename, 'utf8'),
+    ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const callbacks = [];
+  function visit(node) {
+    if ((ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node))
+        && node.tagName.getText(source) === 'OnboardingCards') {
+      for (const attr of node.attributes.properties) {
+        if (ts.isJsxAttribute(attr) && attr.name.getText(source) === 'onDismiss') {
+          assert.ok(attr.initializer && ts.isJsxExpression(attr.initializer));
+          callbacks.push(attr.initializer.expression);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  assert.equal(callbacks.length, 1);
+  assert.ok(callbacks[0] && ts.isArrowFunction(callbacks[0]));
+  const calls = [];
+  let attempts = 0;
+  const handler = vm.runInNewContext(`(${callbacks[0].getText(source)})`, {
+    dismissOnboarding: async (...args) => {
+      attempts++;
+      calls.push(['dismiss', ...args]);
+      if (reject) throw new Error('synthetic private detail');
+    },
+    console: new Proxy({}, {
+      get: (_, method) => (...args) => calls.push([method, ...args]),
+    }),
+  });
+  assert.equal(await handler(), undefined);
+  assert.equal(attempts, 1);
+  return calls;
+}
+
+test('Sidebar dismiss rejection reports only the fixed diagnostic', async () => {
+  assert.deepEqual(await observeSidebarDismiss(true), [
+    ['dismiss'], ['error', 'Unable to dismiss onboarding.'],
+  ]);
+});
+
+test('Sidebar dismiss success is silent', async () => {
+  assert.deepEqual(await observeSidebarDismiss(false), [['dismiss']]);
+});

@@ -357,7 +357,7 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
             onboardingStatus={user?.onboardingStatus}
             tripsCount={user?.tripsCount}
             userRole={user?.role}
-            onDismiss={async () => { try { await dismissOnboarding() } catch (error) { console.error('Error dismissing onboarding:', error) } }}
+            onDismiss={async () => { try { await dismissOnboarding() } catch { console.error('Unable to dismiss onboarding.') } }}
             onOpenDialog={onOpenDialog}
           />
         </div>
