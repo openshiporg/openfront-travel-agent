@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +13,7 @@ const TYPES: [string, string][] = [['family', 'Family'], ['honeymoon', 'Honeymoo
 
 export function InquiryForm({ destination = '', travelers = 2, from: firstDay = '' }: { destination?: string; travelers?: number; from?: string }) {
   const [pending, start] = useTransition()
+  const submitting = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
   const [tripType, setTripType] = useState('family')
@@ -28,14 +29,27 @@ export function InquiryForm({ destination = '', travelers = 2, from: firstDay = 
   return (
     <form className="space-y-5" onSubmit={(e) => {
       e.preventDefault()
+      if (submitting.current || pending) return
       const f = new FormData(e.currentTarget)
+      submitting.current = true
       setError(null)
       start(async () => {
         const email = String(f.get('email') || '')
-        const r = await submitInquiryAction({ name: f.get('name'), email, phone: f.get('phone'), destinations: f.get('destinations'), tripType, partySize: Number(f.get('partySize') || 1), budgetCents: Math.round(Number(f.get('budget') || 0) * 100), travelWindowStart: f.get('from') || null, travelWindowEnd: f.get('to') || null })
-        if (r.ok) setSent(email); else setError(r.error)
+        const uncertain = 'We could not confirm delivery. Check with the agency before sending again.'
+        try {
+          const r = await submitInquiryAction({ name: f.get('name'), email, phone: f.get('phone'), destinations: f.get('destinations'), tripType, partySize: Number(f.get('partySize') || 1), budgetCents: Math.round(Number(f.get('budget') || 0) * 100), travelWindowStart: f.get('from') || null, travelWindowEnd: f.get('to') || null })
+          if (r.ok && typeof r.data?.id === 'string' && r.data.id.trim()) {
+            setSent(email)
+            return
+          }
+          setError(r.ok ? uncertain : r.error || uncertain)
+        } catch {
+          setError(uncertain)
+        }
+        submitting.current = false
       })
     }}>
+      <fieldset disabled={pending} className="min-w-0 space-y-5">
       <div className="space-y-1.5"><Label htmlFor="destinations">Where do you want to go?</Label><Textarea id="destinations" name="destinations" defaultValue={destination} maxLength={2000} rows={3} required /></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="from">Earliest departure</Label><Input id="from" name="from" type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} /></div>
@@ -55,6 +69,7 @@ export function InquiryForm({ destination = '', travelers = 2, from: firstDay = 
         <div className="space-y-1.5"><Label htmlFor="email">Email</Label><Input id="email" name="email" type="email" autoComplete="email" required /></div>
       </div>
       <div className="space-y-1.5 sm:max-w-xs"><Label htmlFor="phone">Phone (optional)</Label><Input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={80} /></div>
+      </fieldset>
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
       <Button type="submit" disabled={pending}>{pending ? 'Sending…' : 'Send to an advisor'}</Button>
     </form>
