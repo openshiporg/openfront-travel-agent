@@ -4,11 +4,26 @@ import { JourneyCard, type JourneyCardData } from '../components/JourneyCard'
 
 const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
-export async function JourneyList({ searchParams }: { searchParams: Promise<{ destination?: string; month?: string; travelers?: string }> }) {
+export async function JourneyList({ searchParams }: { searchParams: Promise<{ destination?: string | string[]; month?: string | string[]; travelers?: string }> }) {
   const q = await searchParams
   const { publicJourneys: all } = await publicRequest<{ publicJourneys: JourneyCardData[] }>(`{ publicJourneys }`)
-  const month = /^\d{4}-\d{2}$/.test(q.month || '') ? q.month! : ''
-  const place = all.find((j) => j.destination?.slug === q.destination)?.destination
+  // Empty selects mean Anywhere / Any month. A stale or ambiguous filter
+  // must not silently expand the search to unrelated trips.
+  const destination = q.destination ?? ''
+  const month = q.month ?? ''
+  const place = destination ? all.find((j) => j.destination?.slug === destination)?.destination : null
+  const missingPlace = typeof destination !== 'string' || (destination !== '' && !place)
+  if (missingPlace ||
+      typeof month !== 'string' || (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))) {
+    return (
+      <div className="space-y-6">
+        <h1 className="text-3xl md:text-4xl">Journeys</h1>
+        <p role="status" className="text-base text-slate-700">{missingPlace
+          ? 'The selected destination could not be matched.'
+          : 'Choose a valid departure month.'} <Link href="/journeys" className="link font-medium">Show all trips</Link></p>
+      </div>
+    )
+  }
   const travelers = Math.min(12, Math.max(1, Number(q.travelers) || 0)) || 0
   const shown = all.filter((j) => (!place || j.destination?.slug === place.slug) && (!month || j.departureDates.some((d) => String(d).startsWith(month))))
   const filtered = !!(place || month)
