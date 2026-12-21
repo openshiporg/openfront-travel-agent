@@ -27,7 +27,7 @@ export async function DestinationDetail({ params }: { params: Promise<{ slug: st
   return (
     <div className="bleed destination">
       <div className="wrap">
-        <Link className="more-link" href="/destinations"><ArrowLeft aria-hidden />All destinations</Link>
+        <Link className="more-link" href={publicDestinations.some(item => item.slug === slug) ? `/destinations#destination-${encodeURIComponent(slug)}` : "/destinations"}><ArrowLeft aria-hidden />All destinations</Link>
         <div className="destination-grid">
           <section className="postcard">
             {d.photo?.url ? <DestinationPhoto d={d} eager /> : null}
