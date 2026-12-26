@@ -6,15 +6,20 @@ import { ActionButton } from '../../components/ActionButton'
 import { EntryDialog } from '../../components/EntryDialog'
 
 const TABS = ['all', 'new', 'qualifying', 'proposal', 'won', 'lost']
+const PAGE_SIZE = 100
 
-export async function InquiryListPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const { status = 'all' } = await searchParams
+export async function InquiryListPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const { status = 'all', page = '1' } = await searchParams
   const active = TABS.includes(status) ? status : 'all'
   const where = active === 'all' ? '{}' : `{ status: { equals: ${active} } }`
+  const current = /^[1-9]\d{0,4}$/.test(page) ? Number(page) : 1
   const d = await query(`{
-    inquiries(where: ${where}, orderBy: { createdAt: desc }, take: 100) { id name email phone tripType destinations travelWindowStart partySize budgetCents status source lostReason assignedAdvisor { name } trips { id status } }
+    inquiries(where: ${where}, orderBy: [{ createdAt: desc }, { id: desc }], take: ${PAGE_SIZE}, skip: ${(current - 1) * PAGE_SIZE}) { id name email phone tripType destinations travelWindowStart partySize budgetCents status source lostReason assignedAdvisor { name } trips { id status } }
+    matching: inquiriesCount(where: ${where})
     ${TABS.slice(1).map((t) => `${t}: inquiriesCount(where: { status: { equals: ${t} } })`).join('\n')}
   }`)
+  const lastPage = Math.max(1, Math.ceil(d.matching / PAGE_SIZE))
+  const pageHref = (n: number) => `/dashboard/platform/inquiries?status=${active}&page=${n}`
   return (
     <PlatformPage title="Inquiries" subtitle="Lead pipeline">
       <StatusTabs active={active} hrefFor={(k) => `/dashboard/platform/inquiries?status=${k}`} tabs={TABS.map((k) => ({ key: k, label: label(k), count: k === 'all' ? null : d[k] }))} />
@@ -34,8 +39,15 @@ export async function InquiryListPage({ searchParams }: { searchParams: Promise<
               {['new', 'qualifying', 'proposal'].includes(i.status) && !i.trips.some((t: any) => !['planning', 'proposal_sent', 'cancelled'].includes(t.status)) ? <EntryDialog title={`Mark lost · ${i.name}`} trigger="Mark lost" operator="moveInquiry" base={{ inquiryId: i.id, status: 'lost' }} fields={[{ name: 'reason', label: 'Why was it lost' }]} /> : null}
               {i.status === 'lost' ? <ActionButton operator="moveInquiry" input={{ inquiryId: i.id, status: 'qualifying' }}>Reopen</ActionButton> : null}
             </div>
-          </Row>))}</RowList> : <Empty>No inquiries</Empty>}
+          </Row>))}</RowList> : <Empty>{d.matching ? 'No inquiries on this page' : 'No inquiries'}</Empty>}
       </Panel>
+      {lastPage > 1 || current > 1 ? (
+        <nav aria-label="Inquiry pages" className="flex flex-wrap items-center gap-4 text-sm">
+          {current > 1 ? <a className="inline-flex min-h-11 items-center underline" href={pageHref(Math.min(current - 1, lastPage))}>Newer inquiries</a> : null}
+          <span className="text-muted-foreground">Page {current} of {lastPage} · {d.matching} inquiries</span>
+          {current < lastPage ? <a className="inline-flex min-h-11 items-center underline" href={pageHref(current + 1)}>Older inquiries</a> : null}
+        </nav>
+      ) : null}
     </PlatformPage>
   )
 }
