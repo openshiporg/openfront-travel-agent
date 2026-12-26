@@ -74,6 +74,8 @@ function inquiries(rows) {
     const all = nodes(tree)
     const edits = all.filter((node) => node.type === 'EntryDialog' && node.props.trigger === 'Edit').map((node) => node.props)
     return {
+      trips: all.filter((node) => node.type === 'a' && text(node).startsWith('Open trip')).map((node) => [text(node), node.props.href]),
+      actions: all.filter((node) => node.type === 'ActionButton').map((node) => node.props.operator),
       edits, ids: edits.map((edit) => edit.base.inquiryId), rows: all.filter((node) => node.type === 'li').length, text: text(tree),
       link: (label) => all.find((node) => node.type === 'a' && text(node).startsWith(label))?.props.href,
       tabs: nodes(all.find((node) => node.type === 'nav' && node.props['aria-label'] === 'Filter by status')).filter((node) => node.type === 'a').map((node) => node.props.href),
@@ -173,4 +175,28 @@ test('saving Edit keeps an untouched phone number, sends a new one, and clears a
     await form.save()
     assert.deepEqual(form.sent, [{ operator: 'editInquiry', input: { ...saved, phone } }])
   }
+})
+
+/** A lead whose trips come back in the order the page asks for, or newest first when it asks for none. */
+const leadWithTrips = (...trips) => [{ ...leads(1)[0], trips: ({ orderBy }) => orderBy?.length ? trips : [...trips].reverse() }]
+const trip = (id, status, title = 'Lisbon') => ({ id, status, title, tripNumber: `TR-${id}` })
+
+test('an inquiry with several trips offers each one by name, number and status instead of picking one', async () => {
+  const view = await inquiries(leadWithTrips(trip('A', 'planning'), trip('B', 'cancelled', ''), trip('C', 'booked', 'Porto')))()
+  assert.deepEqual(view.trips, [
+    ['Open trip Lisbon · TR-A', '/dashboard/platform/trips/A'],
+    ['Open trip TR-B', '/dashboard/platform/trips/B'],
+    ['Open trip Porto · TR-C', '/dashboard/platform/trips/C'],
+  ])
+  assert.match(view.text, /TR-Aplanning.*TR-Bcancelled.*TR-Cbooked/)
+  assert.ok(!view.actions.includes('createTripFromInquiry'))
+})
+
+test('one trip keeps the plain Open trip link, and none still offers Create trip', async () => {
+  const one = await inquiries(leadWithTrips(trip('A', 'planning')))()
+  assert.deepEqual(one.trips, [['Open trip', '/dashboard/platform/trips/A']])
+  assert.ok(!one.actions.includes('createTripFromInquiry'))
+  const none = await inquiries(leads(1))()
+  assert.deepEqual(none.trips, [])
+  assert.ok(none.actions.includes('createTripFromInquiry'))
 })
